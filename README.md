@@ -6,7 +6,9 @@ Highlight a car or motorcycle on the phone to see its portrait on the left of th
 
 [**Download Windows setup**](https://github.com/GreyTheImp/Garage-Lens/releases/download/v0.4.1/Garage-Lens-Setup.exe) · [Manual ZIP](https://github.com/GreyTheImp/Garage-Lens/releases/download/v0.4.1/Garage-Lens-0.4.1-manual.zip) · [Checksums and release notes](https://github.com/GreyTheImp/Garage-Lens/releases/tag/v0.4.1)
 
-![Studio previews of the Elegy Venturas BLVD and Mer-Can Blast](docs/studio.png)
+![Elegy Venturas BLVD selected in Scooter Bros with the Garage Lens preview on the left](docs/elegy-venturas-in-game.jpg)
+
+*In-game screenshot on VODKA. The performance overlay was removed from the upper-left corner.*
 
 ## Install
 
@@ -45,6 +47,8 @@ These are detection examples. A recognized filename does not confirm in-game com
 ![Setup with the VISE prerequisites present](docs/installer.png)
 
 ## Portraits and controls
+
+![Studio previews of the Elegy Venturas BLVD and Mer-Can Blast](docs/studio.png)
 
 - **194 Studio portraits** are included. They are AI-generated from visual references. Wheels, paint, badges and other details can vary. Most special variants share the base model portrait.
 - **281 catalog models** are listed in total. Availability in Scooter Bros is unconfirmed for the other 87. For optional fallback pictures, extract the manual ZIP, run `Get_Images.exe` beside `images.tsv` and copy the resulting `plugins\GarageLens\images` folder into the same location under your runner. Each PC downloads those pictures separately. Keep the cache out of shared archives.
