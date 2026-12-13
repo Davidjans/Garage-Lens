@@ -1,0 +1,15 @@
+/build/
+*.exe
+*.dll
+*.asi
+*.pdb
+*.obj
+*.lib
+*.exp
+*.log
+/source/previews/
+/source/*.png
+/plugins/GarageLens/images/
+/GarageLens-Backups/
+.vs/
+Thumbs.db

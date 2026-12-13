@@ -1,0 +1,281 @@
+216cstreamer          Streamer 216-C    /    Streamer 216-C
+airbus                Whiffler Airport Bus    /    Airport Bus
+airgator              Airgator Airboat 09    /    Airboat 09
+airtug                HVY Airtug    /    Airtug
+akane                 Declasse Akane    /    Akane
+aleutian              Vapid Aleutian    /    Aleutian
+allander              Karin Allander    /    Allander
+alvinov1              Principe Alvino V1    /    Alvino V1
+ambulance             Declasse Ambulance    /    Ambulance
+ambulance2            Interstate Ambulance    /    Interstate Ambulance
+animus                Obey Animus    /    Animus
+aphid                 Bravado Aphid    /    Aphid
+arcturus              '93 Dundreary Arcturus    /    '93 Arcturus
+asterope2             Karin Asterope GZ    /    Asterope GZ
+astron                Pfister Astron    /    Astron
+avarus                LCC Avarus    /    Avarus
+azure                 Seashark Azure    /    Azure
+baller2               Gallivanter Baller    /    Baller
+baller8               Gallivanter Baller ST-D    /    Baller ST-D
+bandito               '77 BF Bandito    /    '77 Bandito
+banshee               Bravado Banshee    /    Banshee
+benson                '97 Interstate Benson    /    '97 Benson
+bfinjection4          '73 Injection    /    '73 Injection
+biff                  Cartright Biff    /    Biff
+bison                 Bravado Bison    /    Bison
+bison1800             Bravado Bison 1800    /    Bison 1800
+bison3800             Bravado Bison 3800    /    Bison 3800
+bison4                '95 Bravado Bison    /    '95 Bison
+bison900              '95 Bravado Bison 900    /    '95 Bison 900
+blade500              Blade 500    /    Blade 500
+blast                 Mer-Can Blast    /    Blast
+blazer4               Nagasaki Street Blazer    /    Street Blazer
+blista2               '85 Dinka Blista    /    '85 Blista
+bmx                   Tuff BMX    /    BMX
+bobcatxl              '84 Declasse Bobcat XL    /    '84 Bobcat XL
+bogan                 Bravado Bogan    /    Bogan
+bombora               Bombora S23 CCS    /    Bombora
+boxville              Brute Boxville    /    Boxville
+brigade               Hauners Brigade    /    Brigade
+buccaneer             '65 Albany Buccaneer    /    '65 Buccaneer
+buffalo               '07 Bravado Buffalo    /    '07 Buffalo
+buffalo6              '19 Bravado Buffalo    /    '19 Buffalo
+bulldozer             HVY Bulldozer    /    Bulldozer
+burrito               '98 Declasse Burrito    /    '98 Burrito
+bus2                  Whiffler Bus    /    Bus
+buzzard               Bottcher Buzzard    /    Buzzard
+caddy                 Maibatsu Caddy    /    Caddy
+caddy2                '82 Maibatsu Caddy    /    '82 Caddy
+calder                Calder CB69    /    CB69
+caracara4x4           Vapid Caracara 4x4    /    Caracara 4x4
+carbonizzare          Grotti Carbonizzare    /    Carbonizzare
+carbonrs              Nagasaki Carbon RS    /    Carbon RS
+cargobob              Hauners Cargobob    /    Cargobob
+cavalcade3            Albany Cavalcade XL    /    Cavalcade XL
+chavosxs              Dinka Chavos XS    /    Chavos XS
+cheetah2              '95 Grotti Cheetah    /    '95 Cheetah
+chino                 '65 Dundreary Chino    /    '65 Chino
+clarion               Clarion    /    Clarion
+cliffhanger           '72 Western Cliffhanger    /    '72 Cliffhanger
+coach                 Whiffler Dashound    /    Dashound
+coastguard            Dingus Garda    /    Garda
+comet7                Pfister Comet S2    /    Comet S2
+cometretro            '88 Pfister Comet    /    '88 Comet
+contender             Karin Contender    /    Contender
+coquette              Invetero Coquette    /    Coquette
+coquette2             '64 Invetero Coquette    /    '64 Coquette
+coquette4             Invetero Coquette D10    /    Coquette D10
+crake                 Decker Crake    /    Crake
+crane                 MTL CR5013    /    CR5013
+crawler               '82 Canis Crawler    /    '82 Crawler
+cretacean             Rugger Cretacean    /    Cretacean
+cruiser               Walter Cruiser    /    Cruiser
+crusher               Walter Crusher    /    Crusher
+cypher                Ubermacht Cypher    /    Cypher
+declasse500           '55 Declasse Bobcat 500    /    '55 Bobcat 500
+devanity              '59 Albany Devanity    /    '59 Devanity
+deviant               '72 Schyster Deviant    /    '72 Deviant
+dibnah                Calder Dibnah    /    Dibnah
+digger                B3000 Excavator    /    B3000 Excavator
+dinghy                Dingus Como    /    Como
+dodo                  Mammoth Dodo    /    Dodo
+dominator             Vapid Dominator    /    Dominator
+dominator7            Vapid Dominator ASP    /    Dominator ASP
+dominator9            Vapid Dominator GT    /    Dominator GT
+dominatorbuggy        '67 Dominator Buggy    /    '67 Dominator Buggy
+dominatorclassic      '65 Vapid Dominator    /    '65 Dominator
+dorado                Bravado Dorado    /    Dorado
+double                Dinka Double-T    /    Double-T
+drafter               Obey 8F Drafter    /    8F Drafter
+dubsta                Benefactor Dubsta    /    Dubsta
+dump                  Dump    /    Dump
+duster                Bottcher Duster    /    Duster
+duster2               Lapwing 300-H    /    Lapwing 300-H
+dzy                   DZY    /    DZY
+dzy200                DZY 200    /    DZY 200
+dzy80                 DZY 80    /    DZY 80
+eboost                Shift-E FAN-E    /    FAN-E
+elegy                 '90 Annis Elegy    /    '90 Elegy
+elegyventuras         Annis Elegy Venturas BLVD    /    Elegy Venturas BLVD
+emerus                Progen Emerus    /    Emerus
+emperor               '85 Albany Emperor    /    '85 Emperor
+enduro                '72 Dinka Enduro    /    '72 Enduro
+erode                 Del Perro Erode    /    Erode
+esskey                Principe Esskey    /    Esskey
+fcr                   Ubermacht FCR 1000    /    FCR 1000
+feroci                '98 Karin Feroci    /    '98 Feroci
+firetruk2             MTL Pumper    /    Fire Truck
+flatdeck              Hulls Flatdeck    /    Flatdeck
+forklift              Lifta    /    Lifta
+fortune               Rugger Fortune    /    Fortune
+fr36                  Fathom FR36    /    FR36
+furia                 Piccia Furia    /    Furia
+furrowtc2350          Furrow TC 2350    /    Furrow TC 2350
+futo                  '85 Karin Futo    /    '85 Futo
+ganado                '70 Vapid Ganado    /    '70 Ganado
+gauntlet4             Bravado Gauntlet Hellfire    /    Gauntlet Hellfire
+gauntlet5             '69 Bravado Gauntlet Custom    /    '69 Gauntlet Custom
+golfcarthotrod        '32 Vapid Golfer    /    '32 Golfer
+granger               Declasse Granger    /    Granger
+granger3600lx         Declasse Granger 3600LX    /    Granger 3600LX
+gresleyxt             Bravado Gresley XT    /    Gresley XT
+greta                 BF Greta    /    Greta
+grouse                '92 Willard Grouse    /    '92 Grouse
+growler               Pfister Growler    /    Growler
+guardiantx2           Vapid Guardian TX2    /    Guardian TX2
+hauler                Cartright Hauler    /    Hauler
+hellion               '95 Annis Hellion    /    '95 Hellion
+hemming               Rugger Hemming    /    '85 Hemming
+hermes                '50 Albany Hermes    /    '50 Hermes
+hustler               '32 Vapid Hustler    /    '32 Hustler
+impaler5              '95 Declasse Impaler SZ    /    '95 Impaler SZ
+impaler6              '80 Declasse Impaler    /    '80 Impaler
+infernus2             '96 Pegassi Infernus    /    '96 Infernus
+intruder              Karin Intruder    /    Intruder
+iota                  Maibatsu Iota    /    Iota
+italirsx              Grotti Itali RSX    /    Itali RSX
+jet                   Bottcher 020    /    Bottcher 020
+journey               '78 Osprey Journey    /    '78 Journey
+jubilee               Buckingham Jubilee    /    Jubilee
+jugular               Ocelot Jugular    /    Jugular
+kamacho               Canis Kamacho    /    Kamacho
+kayak                 Crest Kayak    /    Kayak
+landstalker2          Dundreary Landstalker XL    /    Landstalker XL
+lasso                 '90 Willard Lasso    /    '90 Lasso
+lectro                Principe Lectro    /    Lectro
+lombike               Walter Lombike    /    Lombike
+lowline               Vapid Lowline    /    Lowline
+lurepredator          L35P    /    L35P
+mallard               Lapwing Mallard    /    Mallard
+mambagt               '64 Declasse Mamba GT    /    '64 Mamba GT
+mammatus              Lapwing Mammatus    /    Mammatus
+manana                '77 Albany Manana    /    '77 Manana
+manchez               Maibatsu Manchez    /    Manchez
+marquis               Calder Marquis    /    Marquis
+marshall              Vapid Marshall    /    Marshall
+maverick              Buckingham Maverick    /    Maverick
+mb210                 JoBuilt MB2-10    /    MB2-10
+meritlx               '20 Declasse Impaler    /    '20 Impaler
+mesa                  Canis Mesa    /    Mesa
+minivan               Bravado Sojourn    /    Sojourn
+mobilityscooter       Boomazoom    /    Boomazoom
+montagne              Vapid Montagne    /    Montagne
+montagnepu            Vapid Montagne Pickup    /    Montagne Pickup
+montagnexl            Vapid Montagne XL    /    Montagne XL
+moocher               '83 Willard Moocher    /    '83 Moocher
+mule                  Maibatsu Mule    /    Mule
+neon                  Pfister Neon    /    Neon
+nepa                  Dingus Nepa    /    Nepa
+nightblade2           Western Nightblade    /    Nightblade
+nimbe                 Nagasaki Nimbe    /    Nimbe
+nimbus                Lapwing Nimbus    /    Nimbus
+outlaw                Mer-Can Outlaw    /    Outlaw
+packer                MTL Packer    /    Packer
+paragon               Ascot Paragon    /    Paragon
+parkland              '71 Declasse Parkland    /    '71 Parkland
+patriot3              '92 Mammoth Patriot    /    '92 Patriot
+penumbra              Maibatsu Penumbra    /    Penumbra
+penumbraff            '97 Maibatsu Penumbra FF    /    '97 Penumbra FF
+phantom3              '81 JoBuilt Phantom Custom    /    '81 Phantom Custom
+phoenix               '77 Imponte Phoenix    /    '77 Phoenix
+picador               '72 Declasse Picador    /    '72 Picador
+pmp700                Schyster PMP 700    /    PMP 700
+polmav                Buckingham Police Maverick    /    Police Maverick
+pontoon               Hulls Pontoon    /    Pontoon
+primo                 Albany Primo    /    Primo
+pulsebike             Pulsebike    /    Pulsebike
+ragno                 Taci Ragno    /    Ragno
+raiden                Coil Raiden    /    Raiden
+rancher               '86 Declasse Rancher    /    '86 Rancher
+rebel                 '84 Karin Rebel    /    '84 Rebel
+reblagts              Ubermacht Rebla GTS    /    Rebla GTS
+reclaimer             Vapid Reclaimer    /    Reclaimer
+reclaimerclassic      '70 Vapid Reclaimer    /    '70 Reclaimer
+rentalbus             Brute Rental Bus    /    Rental Bus
+rhode                 Rugger Rhode    /    Rhode
+riata                 Vapid Riata    /    Riata
+riataclassic          '70 Vapid Riata    /    '70 Riata
+riot                  Brute Police Riot    /    Police Riot
+ripley                Brute Ripley    /    Ripley
+rubble                JoBuilt Rubble    /    Rubble
+ruiner                '82 Imponte Ruiner    /    '82 Ruiner
+rumpo                 Vapid Rumpo    /    Rumpo
+sanchez               Maibatsu Sanchez    /    Sanchez
+sandking_4dr          Vapid Sandking XL    /    Sandking XL
+sandkingxt            Vapid Sandking XT    /    Sandking XT
+schafter3             Benefactor Schafter V12    /    Schafter V12
+schafters             Benefactor Schafter S    /    Schafter S
+schutzen              Benefactor Schutzen    /    Schutzen
+scorcher              Del Perro Scorcher    /    Scorcher
+seacab                Hulls Seacab    /    Seacab
+seaenchantress        Sea Enchantress    /    Sea Enchantress
+seashark              Hydroblast    /    Hydroblast
+seasparrow            Nagasaki Sea Sparrow    /    Sea Sparrow
+sedna                 Seashark Sedna    /    Sedna
+sentinelclassic2      '85 Ubermacht Sentinel    /    '85 Sentinel
+sfb1000               Nagasaki SFB 1000    /    SFB 1000
+shamal                Buckingham Shamal    /    Shamal
+shasa                 Calder Shasa    /    Shasa
+shifter               Vapid Shifter    /    Shifter
+shuttle               Vapid Shuttle    /    Shuttle
+skivvy                Lure Predator L20S    /    L20S
+slamvan               '56 Vapid Slamvan    /    '56 Slamvan
+sovereign107          Western Sovereign 107    /    Sovereign 107
+speeder700gt          Speeder 700 GT    /    700 GT
+speedo                Vapid Speedo    /    Speedo
+sprayer               Sprayer    /    Sprayer
+spreader              Spreader    /    Spreader
+spritz                Benefactor Spritz    /    Spritz
+squalo                Shitzu Squalo    /    Squalo
+stallion              '68 Classique Stallion    /    '68 Stallion
+stanier               '98 Vapid Stanier    /    '98 Stanier
+stanier55             '55 Vapid Stanier    /    '55 Stanier
+stanierg2             Vapid Stanier G2    /    Stanier G2
+stockade              '99 Interstate Stockade    /    '99 Stockade
+sugoi                 Dinka Sugoi    /    Sugoi
+sultan                Emperor Sultan    /    Sultan
+sungrazer             '61 Sirius Sungrazer    /    '61 Sungrazer
+supervolito           SuperVolito    /    SuperVolito
+swamp                 Bravado Swamp Blaster    /    Swamp Blaster
+swift                 Buckingham Swift    /    Swift
+taco                  Brute Taco Van    /    Taco Van
+tailgater2            Obey Tailgater S    /    Tailgater S
+tao                   Nagasaki Tao    /    Tao
+telehandler           TH42 Telehandler    /    TH42 Telehandler
+tempesta              Pegassi Tempesta    /    Tempesta
+thrax                 Truffade Thrax    /    Thrax
+tiptruck              Declasse D7700    /    D7700
+torlan                Calder Torlan    /    Torlan
+toros                 Pegassi Toros    /    Toros
+towtruck              '80 Interstate Yankee    /    '80 Yankee
+tractor2              '99 Jack Sheepe Fieldmaster    /    '99 Fieldmaster
+transgressor          '67 Transgressor    /    '67 Transgressor
+tribike               Endurex Aerobike    /    Aerobike
+trotter               '95 Willard Trotter    /    '95 Trotter
+tulip                 '72 Declasse Tulip    /    '72 Tulip
+tulip2                '78 Declasse Tulip M-100    /    '78 Tulip M-100
+valkyrie              Buckingham Valkyrie    /    Valkyrie
+vamos                 '74 Declasse Vamos    /    '74 Vamos
+vectre                Emperor Vectre    /    Vectre
+verus                 Dinka Verus    /    Verus
+vigero3               Declasse Vigero ZX Convertible    /    Vigero ZX Convertible
+vitello               Pegassi Vitello    /    Vitello
+vivanite              Karin Vivanite    /    Vivanite
+volatus               Buckingham Volatus    /    Volatus
+voyager               Voyager    /    Voyager
+vstr                  Albany V-STR    /    V-STR
+walton                '81 Declasse Walton    /    '81 Walton
+wastelander           HVY Wastelander    /    Wastelander
+willard               Transient    /    Transient
+windsor2              Buckingham Windsor Drop    /    Windsor Drop
+woodland              '85 Schyster Woodland    /    '85 Woodland
+wymankitcar           Reynolds Kit Car    /    Kit Car
+xls                   Benefactor XLS    /    XLS
+yakuruna              Calder Yakuruna    /    Yakuruna
+yosemite              '67 Declasse Yosemite    /    '67 Yosemite
+yosemite1500          Declasse Yosemite 1500    /    Yosemite 1500
+youga2                '74 Bravado Youga    /    '74 Youga
+yougaxl               '79 Bravado Youga XL    /    '79 Youga XL
+zion2                 Ubermacht APOC    /    APOC
+zombieb               Western Zombie Bobber    /    Zombie Bobber
+zorrusso              Granforma Zorrusso    /    Zorrusso
