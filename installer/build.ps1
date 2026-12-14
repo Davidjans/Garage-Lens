@@ -7,10 +7,17 @@ Add-Type -AssemblyName System.Drawing
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 New-Item -ItemType Directory -Force build | Out-Null
 $zip=Join-Path $pwd 'build/GarageLens.zip'
-$files=@('plugins/GarageLens.asi','scripts/GarageLens.luau','plugins/GarageLens/studio.png','plugins/GarageLens/aliases.txt','plugins/GarageLens/models.txt','plugins/GarageLens/variants.txt','plugins/GarageLens/GarageLens.ini')
+$files=@('plugins/GarageLens.asi','scripts/GarageLens.luau','plugins/GarageLens/studio.png','plugins/GarageLens/Standouts.html','plugins/GarageLens/NOTICE.txt','plugins/GarageLens/GarageLens.ini')
 $tiles=Get-ChildItem -File plugins/GarageLens/portraits/*.png
 if($tiles.Count -ne 194){ throw 'Expected 194 portraits' }
 $files+=@($tiles | ForEach-Object { 'plugins/GarageLens/portraits/'+$_.Name })
+$gallery=Get-Content -LiteralPath plugins/GarageLens/Standouts.html -Raw
+foreach($index in 0..14){
+ $atlas="standouts/atlas{0:00}.png" -f $index
+ if(!$gallery.Contains('url("'+$atlas+'")')){throw "Gallery reference missing for $atlas"}
+ $files+="plugins/GarageLens/"+$atlas
+}
+if(!(Select-String -LiteralPath scripts/GarageLens.luau -SimpleMatch "GLNative:begin" -Quiet)){throw "Expected the native companion script"}
 $stream=[IO.File]::Open($zip,[IO.FileMode]::Create)
 $package=[IO.Compression.ZipArchive]::new($stream,[IO.Compression.ZipArchiveMode]::Create)
 try {

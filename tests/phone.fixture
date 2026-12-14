@@ -1,0 +1,89 @@
+-- Game integration test for the verified VODKA fixture.
+-- Only confirms the known Scooter Bros tile. Never selects a vehicle.
+local phone=vise.gameui.phone
+local log=function(s) vise.log("GLQA "..s) end
+local stage="ready"
+local t,due,limit=0,1.25,45
+local action,untilTime=nil,0
+local packet=buffer.create(64)
+local last=""
+local tile=0
+local row=-1
+local sawLaunch=false
+local retry=true
+local function stop(why)
+    stage="done" action=nil
+    vise.events.emit("GLNative:test",0)
+    log(why)
+end
+local function tap(name,seconds)
+    log("press "..name)
+    due=t+seconds
+    action=vise.joaat(name)
+    untilTime=t+0.135
+
+end
+local function readMenu()
+    buffer.fill(packet,0,0)
+    local ok,has=pcall(vise.native.call,"UIEVENTS::EVENTS_UI_PEEK_MESSAGE","u32,buf->b",0xC44A10D7,packet)
+    if not ok then stop("no UI events") return end
+    if not has then last="" return end
+    local kind,key=buffer.readu32(packet,0),buffer.readu32(packet,8)
+    local sig=string.format("%08x %08x",kind,key)
+    if sig==last then return end
+    last=sig log("event "..sig)
+    if kind==0x984750e7 then
+        if not sawLaunch then tile=key elseif key<512 then row=key end
+    elseif kind==0xB841988C then
+        if key==0xE15DE0A1 and stage=="opened" then sawLaunch=true action=nil
+        elseif stage~="ready" and stage~="close" and stage~="closed" then stop("unexpected confirm") end
+    end
+end
+vise.events.on("GLNative:row",function(key)
+    if sawLaunch and key==0 and row<0 then row=0 end
+end)
+local steps={1,2,3,4,5,6,7,8,9,10,11,10,9,8,7,6,5,4,3,2,1,0}
+local cursor=1
+vise.on_tick(function(dt)
+    if stage=="done" then return end
+    t+=dt
+    if t>limit then stop("timeout") return end
+    local open=phone.is_open()
+    if open then readMenu() end
+    if stage=="done" then return end
+    if action and t<untilTime then
+        pcall(vise.native.call,"PAD::SET_CONTROL_VALUE_NEXT_FRAME","i32,u32,f32->b",0,action,if stage=="walk" then -1.0 else 1.0)
+    else action=nil end
+    if t<due then return end
+    if stage=="ready" then
+        if open then stop("start with the phone closed") return end
+        stage="walk"
+        tap("INPUT_MOVE_UD",1.8)
+        untilTime=t+0.55
+    elseif stage=="walk" then
+        if open then stop("phone already open") return end
+        vise.events.emit("GLNative:test",1)
+        tile=0 stage="home" tap("INPUT_PHONE",2.0)
+    elseif stage=="closed" then stop(if not open then "PASS" else "close not confirmed")
+    elseif stage=="home" and not open and retry then
+        -- Loading can briefly suppress phone input. Never repeat a confirm.
+        retry=false
+        tap("INPUT_PHONE",2.2)
+    elseif not open then stop("phone not open")
+    elseif stage=="home" and tile~=0xBB08193C then
+        stage="tile" tap("INPUT_GAME_MENU_RIGHT",0.85)
+    elseif stage=="home" or stage=="tile" then
+        if tile~=0xBB08193C then stop("unrecognized tile") return end
+        stage="opened" tap("INPUT_GAME_MENU_ACCEPT",2.6)
+    elseif stage=="opened" then
+        if not sawLaunch or row~=0 then stop("garage launch not confirmed") return end
+        stage="browse" tap("INPUT_GAME_MENU_DOWN",0.45)
+    elseif stage=="browse" then
+        if row~=steps[cursor] then stop("unexpected focus "..row) return end
+        cursor+=1
+        if cursor>#steps then stage="close" tap("INPUT_GAME_MENU_CANCEL",1.0)
+        elseif steps[cursor]>row then tap("INPUT_GAME_MENU_DOWN",0.45)
+        else tap("INPUT_GAME_MENU_UP",0.45) end
+    elseif stage=="close" then stage="closed" tap("INPUT_GAME_MENU_CANCEL",1.0) end
+end)
+log("ready")

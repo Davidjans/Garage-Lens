@@ -1,90 +1,139 @@
-GARAGE LENS  /  0.4.1 beta
-Scooter Bros   •   GTA VI 1.0.2.1   •   Windows x64   •   VISE 0.5.0
-https://github.com/GreyTheImp/Garage-Lens/releases/tag/v0.4.1
+Garage Lens 0.5.0 beta | Native reader 0.5.0-native.7
+Vehicle previews for Scooter Bros in GTA VI
+
+Windows 10 or 11 x64, .NET Framework 4.8 for setup. Tested in single player
+on VODKA with game profile 1.0.2.1, VISE 0.5.0, Luau and the HUD enabled.
+Other runners are unverified. The mod checks the game image and handlers.
 
 Windows setup
-Close the game and run Garage-Lens-Setup.exe from the release page.
-Select the folder with the runner executable. If VISE is missing, choose
-Install VISE and accept the download. Then choose Install Garage Lens.
-The installer keeps your settings, aliases and local image cache.
-Uninstall keeps shared VISE files. See README.md for removal details.
+1. Close the game. Run Garage-Lens-Setup.exe.
+2. Select the folder containing your runner executable, such as vodka.exe.
+3. If offered, choose Install VISE. Confirm the download from the official
+   VISE GitHub release. Setup verifies its SHA-256 before installation.
+4. Choose Install Garage Lens or Update / repair. Launch the game, open
+   Scooter Bros and highlight a car or bike. Ctrl+Shift+L toggles the HUD.
 
-Highlight a vehicle in Scooter Bros. The preview stays in a fixed position
-on the left side of the screen. Controls and the original name remain visible.
-The catalog contains 281 model references. Paint and modifications are
-representative. Identical models share a preview.
+Manual ZIP
+Install VISE with plugins\vise-luau.asi present and enable_overlay = true
+under [vise] in vise.ini. Close the game and back up any previous mod.
+Merge plugins and scripts from the extracted ZIP into the runner folder.
+Keep your existing plugins\GarageLens\GarageLens.ini when upgrading.
+Always replace the ASI and the Luau script together. The ZIP is complete.
+https://github.com/GreyTheImp/Garage-Lens/releases/tag/v0.5.0
 
-Changes in 0.4.1
-• Includes 194 Studio portraits covering cars, motorcycles, pickups, vans
-  and some service vehicles. The Blast and Venturas BLVD Elegy now
-  have front three-quarter images. The 87 other entries require the optional
-  catalog images. Scooter Bros availability is unconfirmed for those.
-• A fixed HUD retains the last recognized model through camera motion,
-  comparing the name shape and checking faint outlines. GarageLens.luau
-  reports phone visibility and back/select presses through VISE events.
-  When the phone remains open without a readable row, the previous card
-  can stay on screen for up to 6.5 seconds. HoldMs applies without the
-  script. Opening the phone alone never starts a card.
-• The new low front three-quarter images are AI-generated from visual
-  references. Details, paint, wheels and emblems may differ from the game.
-  Variants still use the base model portrait except the Venturas BLVD.
-• Upgrading from 0.3.2 or 0.4.0 with 281 cached images? Close the game, replace
-  plugins\GarageLens.asi and copy plugins\GarageLens\portraits into
-  the matching location in the runner folder. Also install scripts\GarageLens.luau in
-  the scripts folder and enable vise-luau.asi. Keep all other settings.
-• A missing portrait falls back to the local image cache. Set UsePortraits=0
-  under [Preview] in GarageLens.ini and restart to use the old images.
-  If omitted, UsePortraits defaults to 1.
+To adjust the preview, edit LeftPercent, TopPercent and WidthPercent under
+[Preview] in GarageLens.ini and restart the game. Setup keeps your INI and
+backs up replaced files in GarageLens-Backups. Uninstall removes matching
+files and leaves VISE and settings in place. To roll back, close the game
+and restore the ASI and script from the same backup.
 
-Changes in 0.3.1
-• Fixed left offset increased from 4% to 15% of the game viewport.
-• Separate image for the Elegy Venturas BLVD, recognized in either word order.
-  The standard Elegy image is used if the special image is missing.
+The optional Get_Images.exe in the manual ZIP downloads additional
+reference images from the URLs in images.tsv and verifies their digests.
+Run it beside images.tsv and copy the resulting plugins\GarageLens\images
+folder into the corresponding folder in your installation. The 413 Studio
+portraits work offline without this tool. Keep its cache out of shared ZIPs.
+To compile the optional downloader, run source\build-images.cmd.
 
-Since 0.3.0
-• Fixed preview, dark background, pink and turquoise accents.
-• 90 additional images and 201 special variants mapped to stock models.
-  Some models may not be eligible for registration in Scooter Bros.
-• The plugin tolerates short detection gaps and tries to recognize the
-  shape of the name if Windows OCR fails. Fast scrolling can briefly show
-  the previous model. Set LeftPercent, TopPercent and WidthPercent in
-  GarageLens.ini to adjust the panel. HoldMs controls missed-read tolerance.
-  Restart after editing. When upgrading, keep your custom aliases.txt.
+How matching works
+At launch, the phone builds each row with a model and a localized title.
+Garage Lens compares the title ID with that model. It keeps the rows in
+order, including duplicates, and follows the phone's selection events.
+Each opening starts a fresh list. It uses no OCR, inventory counts,
+save files, row assignments or player-specific settings. Existing
+StandoutChoices.txt and NativeVariants.txt files are ignored and left intact.
 
-Manual installation
-1. Extract the entire ZIP to a writable folder.
-2. Optional for the 194 Studio portraits. For the full catalog, run Get_Images.exe beside images.tsv. It fetches the thumbnails from
-   GTA VI Explorer and Leonida Hub, verifies their SHA-256 digests and converts them to PNG.
-   Wait for “281 ready, 0 failed”. Run again to resume an interrupted download.
-   The downloader needs .NET Framework 4.8 and the Windows WebP codec.
-3. Close the game. Copy plugins and scripts next to the runner executable.
-   Back up existing settings and aliases before merging folders.
-   Check plugins\GarageLens.asi, plugins\GarageLens\studio.png and
-   plugins\GarageLens\portraits\comet7.png and, if downloaded, plugins\GarageLens\images\comet7.png.
-4. Use VISE 0.5.0 with enable_overlay = true in vise.ini. Run the game
-   in borderless windowed mode and select a vehicle in Scooter Bros.
-   Ctrl + Shift + L toggles previews for this session.
+For example, an Elegy with title 0x95497580 selects the Venturas BLVD
+portrait. Title 0x0BBA2261 selects the regular Elegy. Two copies can sit
+next to each other. Both share kit 0x6E011784, which is never enough to
+select the special portrait. When the phone provides only a regular or
+unknown title, the mod keeps the base portrait. If a title is missing,
+a unique row-specific preset or item ID can still identify the variant.
+An unmapped model has no preview. Personal paint, upgrades and liveries
+do not change the artwork.
 
-Custom names can be mapped in plugins\GarageLens\aliases.txt using
-Laguna=comet7, for example. See models.txt for IDs. Restart after editing.
-To uninstall, close the game and remove plugins\GarageLens.asi,
-plugins\GarageLens and scripts\GarageLens.luau only.
+Coverage
+The complete installation uses 193 standard portraits and 220 special
+portraits, including the existing Venturas. Open plugins\GarageLens\Standouts.html to browse
+the special portraits, search by name or filter by evidence.
 
-While active with the game in front, the plugin samples a region of the
-visible game window to locate the selection outline. Windows OCR reads
-the name strip locally. No frames or OCR text are saved or transmitted.
-The optional catalog downloader and VISE download use the network. No save or game archive edits.
-Look for “Garage Lens: Windows OCR ready” in vise.log. Install a Windows
-OCR language if missing. Occlusion, HDR, exclusive fullscreen, scaling,
-renamed vehicles and ambiguous text can cause missed or wrong matches.
-ScanMs in GarageLens.ini adjusts the search interval. Absent files are
-skipped. A changed upstream file will fail checksum verification.
-Beta tested offline on seven screenshots and with a mock VISE host.
-In-game behavior has not yet been confirmed. Share the original archive
-without your image cache. Third-party images are not licensed by this code.
+The local text database returned matching names for 216 title IDs. Live
+testing covered one 12-row garage, including a Venturas and two regular
+Emerus rows. The remaining special matches were simulated. A recognized
+name does not establish that a car is obtainable in Scooter Bros.
+
+Four portraits have recorded preset IDs but no independently verified title
+in this build. They match only if a row supplies the exact derived title
+and correct model, or the exact preset in the absence of a title.
+* Snapmatic Penumbra FF
+* Apollo Aggregates Rumpo
+* CLB Promo Cheetah
+* Dre'Quan's Widebody Dubsta
+
+The 52 save matches in the gallery refer to published preset research.
+The art catalog adds no vehicles. Generated studio art may differ from
+the game's paint, geometry or details.
+
+Technical notes
+The ASI checks the game profile and handler signatures before installing
+four observers using the VISE NearHook helper. The plugin observes three
+vehicle queries and the phone's row insertion notification during launch.
+It checks types and section sizes and copies the title ID immediately.
+It never keeps a reference to a phone object. An incomplete title list
+disables title matching for that opening. A broken model sequence disables
+the preview. Other plugins changing these handlers can conflict.
+
+Luau observes menu and focus events. If the first focus event is missing,
+the first card can appear after 420 ms. A background worker prepares images
+and caches up to 12 cards. The HUD position stays fixed. NativeDebug=1
+in [Preview] in plugins\GarageLens\GarageLens.ini enables diagnostics.
+Standouts=0 disables the 219 extra portraits. AutoVenturas=0 disables the
+Venturas portrait. Restart after changing settings.
+
+Automated checks
+Run GarageLensCheck.exe "C:\Games\vodka" or pass another game directory.
+The checker reads the installed artwork and simulates typed phone rows,
+including standard and special cars sharing a model. It also tests invalid
+data, missing titles, reordered rows and a 10,000-list replay. Exit code
+zero means PASS. It never launches the game or modifies a save.
+
+Optional live integration test for the original 12-car VODKA save only
+Load that save in free roam on foot with the phone closed and space to walk. Enable the HUD
+and VISE Luau script watching. Leave controls idle. From this folder run
+powershell.exe -NoProfile -File .\tests\Run-LiveTest.ps1 -GameDir "C:\Games\vodka"
+Return to the game within six seconds. The test walks forward for 0.55 s,
+opens the phone and retries the phone input once if needed. It then
+confirms the known Scooter Bros tile once, scrolls down and back and exits. The test
+never confirms a vehicle. It expects the original 12 rows in order, including
+the automatically detected Venturas. An altered garage may fail this fixture.
+A stopped test may leave the phone open. The launcher removes its temporary
+Luau file on exit. No test input runs during normal play.
+
+The live check compares the selected IDs and successful HUD draw submissions,
+reports the largest HUD callback interval in the first two seconds and flags
+list captures over 100 ms. These are diagnostic timings, not GPU frame times.
+To recheck a saved log use -ReplayLog "path\to\vise.log". Runs with complete labels but no
+draw messages can be replayed as selection-only checks. Add -RequireDraw to
+require the draw messages. Use the live script only with a loaded game.
+
+Data and attribution
+The vehicle catalog and collection names were cross-checked against
+LeonidaPedia, GTA VI Explorer, the names collected by OnlyMoisties and
+the Save Garage findings by HelloMoon-1 and contributors including DKSus17.
+The original source material, saved games and reference photos are excluded.
+https://www.leonidapedia.wiki/downloads/game-data
+https://six.mics.dev/vehicle-mods
+https://github.com/OnlyMoisties/gta6-native-db/blob/main/names/vehicle_presets.tsv
+https://github.com/HelloMoon-1/save-garage/blob/main/docs/vehicle-variants-notes.md
+https://github.com/HelloMoon-1/save-garage/blob/main/docs/standout.md
+
+Build
+Visual Studio 2022 x64 C++ Build Tools and the Windows SDK are required.
+Run source\build.cmd to build the ASI and source\build.cmd test to build
+the standalone checker in source. VISE helper code and headers are included.
+See source\VISE-LICENSE.txt and LICENSE.txt.
 
 SOURCES AND CREDITS
-Studio background and 194 AI-generated portraits created for Garage Lens.
+Studio background and 413 AI-generated portraits created for Garage Lens.
 Additional visual references for selected vehicles, not bundled
 https://gta-6-cars.wiki/gallery
 https://gtawiki.app/vehicles/western-cliffhanger
@@ -108,11 +157,3 @@ Reference screens for offline testing, not included
 https://allthings.how/gta-6-scooter-bros-app/
 Independent community project. GTA VI belongs to Rockstar Games.
 No affiliation with Rockstar Games, Take-Two, VISE or Mic Scripts.
-
-BUILD
-Use Visual Studio 2022 Build Tools x64, C++20, Windows SDK 10.0.26100
-and .NET Framework 4.8. Run source\build.cmd and source\build-images.cmd.
-Run source\build.cmd test to compile the offline checker. Invoke test.exe
-from source with the PNG folder as the first argument. Optional additional
-arguments are 1600 x 900 BMP phone screenshots. The test writes sample
-panels to the current directory. See LICENSE.txt and source\VISE-LICENSE.txt.

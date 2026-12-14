@@ -22,7 +22,7 @@ class ImageSetup {
             Console.WriteLine("Downloading the local catalog from six.mics.dev and api.leonidahub.org. No game data is sent.");
             ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
             using(var web=new WebClient()) {
-                web.Headers["User-Agent"]="GarageLens/0.4.1";
+                web.Headers["User-Agent"]="GarageLens/0.5.0";
                 foreach(var row in File.ReadAllLines(manifest)) {
                     if(String.IsNullOrWhiteSpace(row)) continue;
                     string[] fields=row.Split('\t');

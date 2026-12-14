@@ -1,128 +1,244 @@
 #include <windows.h>
-
-#include "vision.h"
-#include "art.h"
-#include "stability.h"
-int wmain(int argc,wchar_t**argv){
- winrt::init_apartment();auto engine=OcrEngine::TryCreateFromUserProfileLanguages(); if(!engine){puts("No OCR engine");return 2;}
- GdiplusStartupInput gi;ULONG_PTR tok;GdiplusStartup(&tok,&gi,nullptr);
- fs::path images=argc>1?fs::path(argv[1]):fs::path("../plugins/GarageLens/images");
- Catalog cat;int bad=0;
- auto studio=loadStudio(images.parent_path());if(!studio){puts("No studio.png");return 4;}
- auto variants=images.parent_path()/"variants.txt";
- cat.load(variants,false);
- ifstream lines(variants);string line;int count=0;
- while(getline(lines,line)){
-   auto eq=line.find('=');if(eq==string::npos||line[0]=='#')continue;
-   auto* c=cat.match(line.substr(0,eq));++count;
-   if(!c||line.substr(eq+1)!=c->id){++bad;printf("variant mismatch: %s\n",line.c_str());}
+#include <objidl.h>
+#include <gdiplus.h>
+#include "standouts.h"
+#include "phone.h"
+#include <cassert>
+#include <cstdio>
+#include <string>
+using namespace std;
+void checkSelection(){
+ GarageList g;
+ const char* expected[]={"growler","baller8","elegy","emerus","sultan","gauntlet4","emerus","carbonizzare","thrax","zorrusso","tempesta","penumbraff"};
+ auto id=[](string_view s)->uint64_t{for(auto& m:models)if(s==m.id)return m.hash;return 0;};
+ for(int i=2;i<12;i++)g.observe(g.item,100+i,id(expected[i]));
+ for(auto s:expected){
+   assert(id(s));g.observe(g.make,id(s));assert(!g.ready());
+   g.observe(g.label,id(s));assert(g.ready());
  }
- if(count!=398)++bad;
- printf("%d aliases, %d errors\n",count,bad);
- for(string label:{"Elegy Venturas BLVD","Venturas BLVD Elegy","Venturas Blvd. Elegy","90 Annis Venturas BLVD Elegy","Elegy Venturas B...","Venturas BLVD El","Elegy Venturas BIVD","Venturas BLVD Elegy 90"}){
-   auto c=cat.match(label);if(!c||string_view(c->id)!="elegyventuras"){bad++;printf("miss: %s\n",label.c_str());}
+ for(int i:{0,1,2,3,4,3,2,1,0,5,6,7,8,9,10,11}){
+   auto c=g.get(rowNumber(to_string(i)));assert(c&&string_view(c->id)==expected[i]);
+   printf("%d %s\n",i,c->id);
  }
- for(string label:{"90 Elegy","Elegy","Drifter Elegy","Chameleon Elegy"}){
-   auto c=cat.match(label);if(!c||string_view(c->id)!="elegy")bad++;
- }
- if(cat.match("Venturas"))bad++;
- Selection s; Box a{412,142,310,67},b{421,221,310,67};
- s.observe(1000,a,&cars[0]);
- auto check=[&](uint64_t when,const Car* want){
-    if((s.visible(when)?s.shown:nullptr)!=want){bad++;printf("Stability test failed at %llu\n",when);}
- };
- check(1050,&cars[0]);
- s.observe(1140,{},nullptr);s.observe(1280,{},nullptr);check(1340,&cars[0]);
- s.observe(1420,a,nullptr);check(1480,&cars[0]);
- s.observe(1580,a,&cars[1]);check(1580,&cars[0]);
- s.observe(1700,a,&cars[0]);check(1700,&cars[0]);
- s.observe(1840,b,&cars[1]);check(1840,&cars[1]);
- s.observe(1960,b,&cars[2]);s.observe(2080,b,&cars[2]);check(2080,&cars[2]);
- s.observe(2230,{},nullptr);s.observe(2370,{},nullptr);s.observe(2500,{},nullptr);
- check(2500,&cars[2]);s.observe(2690,{},nullptr);check(2690,&cars[2]);check(3140,nullptr);
- s.observe(3200,a,&cars[0]);check(4300,nullptr);
- // Continuous motion with changing coordinates, repeated OCR losses, phone pulses.
- s.clear();s.observe(10000,a,&cars[1],1050,true);
- for(int i=1;i<=150;i++){
-   auto now=10000+i*115;
-   bool ink=i%23==0;
-   s.observe(now,ink?b:Box{},nullptr,1050,true,ink);
-   check(now,&cars[1]);
- }
- s.observe(27380,b,&cars[2],1050,true);s.observe(27500,b,&cars[2],1050,true);
- check(27500,&cars[2]);
- s.observe(27600,a,nullptr,1050,true,false,true);
- s.observe(27720,a,nullptr,1050,true,false,true);check(27720,nullptr);
- s.observe(28000,a,&cars[1],1050,true);
- for(int j=1;j<=66;j++)s.observe(28000+j*100,{},nullptr,1050,true);
- check(34600,nullptr);s.clear();
- for(string label:{"vide","Empty","Garage","Request","ZZzzZZZ","Retour"})if(cat.match(label)){bad++;puts("unexpected label");}
- for(int i=0;i<10;i++) {
-   s.observe(35000+i*250,a,&cars[1]);s.observe(35130+i*250,{},nullptr);
-   check(35200+i*250,&cars[1]);
- }
- printf("Timing and negative tests complete, %d errors\n",bad);
-
-
- for(auto& c:cars)if(cat.match(c.name)!=&c){printf("ambiguous %s\n",c.name);bad++;}
- int portraits=0,baseCount=0;
- for(auto& c:cars){
-   bool used=false;
-   auto panel=vehicleCard(c,images,studio,true,&used);
-   if(!panel){printf("missing %s\n",c.id);bad++;continue;}
-   if(used)portraits++;
-   if(fs::exists("previews"))savePng(panel.get(),fs::path("previews")/(string(c.id)+".png"));
-   auto p=rgba(panel);if(!p[100*CW+100]||p[0])bad++;
-   auto base=vehicleCard(c,images,studio,false);
-   if(base)baseCount++;else bad++;
-   if(used&&base&&rgba(base)==p)bad++;
- }
- printf("%d portraits, %d original images\n",portraits,baseCount);
- if(portraits!=194||baseCount!=281)bad++;
- printf("%llu entries, %d errors\n",std::size(cars),bad);
- for(int i=2;i<argc;i++){
- auto bm=(HBITMAP)LoadImage(nullptr,argv[i],IMAGE_BITMAP,0,0,LR_LOADFROMFILE|LR_CREATEDIBSECTION);
- if(!bm){puts("no image");return 1;}
- BITMAP b{};GetObject(bm,sizeof(b),&b); Frame f{b.bmWidth,b.bmHeight,Pixels(b.bmWidth*b.bmHeight)};
- BITMAPINFO bi{{sizeof(BITMAPINFOHEADER),f.w,-f.h,1,32,BI_RGB}};auto dc=CreateCompatibleDC(nullptr);
- GetDIBits(dc,bm,0,f.h,f.p.data(),&bi,DIB_RGB_COLORS); DeleteDC(dc);DeleteObject(bm);
- Frame cropped{1386,783,Pixels(1386*783)};
- if(f.w!=1600||f.h!=900)return 3;
- for(int y=0;y<783;y++)copy_n(f.p.begin()+(y+63)*1600+107,1386,cropped.p.begin()+1386*y);
- f=move(cropped);
- auto box=findRow(f);auto car=box.w?readCar(f,box,engine,cat):nullptr;
- printf("%d x=%g y=%g w=%g m=%g => %s\n",i,box.x,box.y,box.w,box.m,car?car->id:"-");
- if(car){
-   // Shift, tilt and blur a captured phone list in memory. Suppress OCR
-   // for the whole interval to isolate the independent HUD retention path.
-   LabelTrace anchor(f,box);Selection drift;int renewals=0,softHits=0;
-   drift.observe(1000,box,car,1050,true);
-   for(int j=0;j<15;j++){
-     Frame sim{f.w,f.h,Pixels(f.p.size())};
-     int shift=(j*31)%132-65,dy=(j*53)%168-76;
-     float tilt=((j%7)-3)*.039f;
-     for(int y=3;y<f.h-3;y++)for(int x=3;x<f.w-3;x++){
-       int X=x-shift,Y=y-dy-int(tilt*(X-box.x-box.w*.5f));
-       if(X<2||X>=f.w-2||Y<3||Y>=f.h-3)continue;
-       int pos=Y*f.w+X;
-       int v=(light(f.p[pos])+light(f.p[pos-f.w])+light(f.p[pos+f.w]))/3;
-       if(j%2==1)v=v*49/100;
-       sim.p[y*f.w+x]=0xff000000u+v*0x010101u;
-     }
-     auto mb=findRow(sim);
-     if(!mb.w){mb=findRow(sim,true);if(mb.w)softHits++;}
-     LabelTrace ink(sim,mb);
-     bool matched=anchor.matches(ink);
-     if(matched)renewals++;
-     auto time=1550+j*550;
-     drift.observe(time,mb,nullptr,1050,true,matched);
-     if(!drift.visible(time)||drift.shown!=car)bad++;
-   }
-   printf("Motion %s: %d/15 trace matches (%d soft frames), errors=%d\n",car->id,renewals,softHits,bad);
-   if(renewals<3)bad++;
- }
-
-
- if(car){auto img=vehicleCard(*car,images,studio); if(img)savePng(img.get(),string(car->id)+".png");}
- }studio.reset();GdiplusShutdown(tok);return bad;
+ assert(g.itemAt(2)==102&&g.itemAt(1)==0&&g.itemAt(22)==0);
+ assert(!g.get(-1)&&!g.get(12)&&rowNumber("0")==0&&rowNumber("99999")==-1&&rowNumber("1.2")==-1);
+ g.ids[2]=1;assert(!g.get(2)&&g.itemAt(2)==0&&g.get(3));
+ g.observe(g.make,22);g.observe(g.label,24);assert(g.invalid&&!g.get(0));
+ g={};
+ for(int i=0;i<=512;i++){g.observe(g.make,22);g.observe(g.label,22);}
+ assert(g.invalid);
+ puts("Native list tests passed");
 }
+
+#include <windows.h>
+#include <objidl.h>
+#include <gdiplus.h>
+#include <memory>
+#include <vector>
+#include <cmath>
+#include <algorithm>
+#include <chrono>
+#include <set>
+#include <iostream>
+using Pixels=vector<uint32_t>;
+#include "art.h"
+// Exercise the same typed reader as the native listener with fixture objects.
+// Previous rows in the test array are deliberately empty.
+struct FakePhone {
+ struct Node {
+   uint64_t data[8]{};
+   uint64_t address()const{return reinterpret_cast<uint64_t>(data);}
+ };
+ Node list,buffer,wrapper,item,text,args,types[4];
+ uint64_t field;
+ FakePhone(){
+   field=list.address();
+   types[0].data[3]=0x847b8fc4;
+   types[1].data[3]=0x3300f2b0;
+   types[2].data[3]=0x5ce46656;
+   types[3].data[3]=0xa37b6922;
+   list.data[0]=types[0].address();list.data[1]=buffer.address();
+   buffer.data[1]=(3ull<<32)|3;
+   wrapper.data[0]=types[1].address();wrapper.data[1]=item.address();
+   item.data[0]=types[2].address();item.data[2]=text.address();item.data[3]=0x682549aa;
+   text.data[0]=types[3].address();text.data[3]=args.address();
+ }
+ phone::Row read()const{return phone::appended(reinterpret_cast<uint64_t>(&field));}
+ void row(GarageList& g,unsigned size,uint64_t model,uint32_t title){
+   assert(size>0&&size<=3);
+   list.data[2]=size;
+   for(int i=0;i<3;i++)buffer.data[5+i]=0;
+   buffer.data[4+size]=wrapper.address();
+   args.data[5]=title;
+   auto row=read();assert(row.size==size&&row.title==title);
+   g.observe(g.make,model);g.observe(g.label,model);
+   g.observe(g.added,row.title,row.size);
+ }
+};
+void checkRows(){
+ FakePhone f;
+ GarageList list;
+ auto id=[](string_view s)->uint64_t{for(auto& m:models)if(s==m.id)return m.hash;return 0;};
+ auto elegy=id("elegy");
+ f.row(list,1,elegy,0x95497580u);
+ f.row(list,2,elegy,0x0bba2261u);
+ f.row(list,1,elegy,0x31e9d2b1u);
+ f.row(list,2,elegy,0xdb642c35u);
+ assert(selectCard(list,0)==named("elegyventuras")&&selectCard(list,1)==named("elegy"));
+ assert(selectCard(list,2)==&editions[0].card&&selectCard(list,3)==&editions[1].card);
+ swap(list.names[2],list.names[0]);
+ assert(selectCard(list,0)==&editions[0].card&&selectCard(list,2)==named("elegyventuras"));
+ list.observe(list.added,0x31e9d2b1u,3);
+ assert(selectCard(list,0)==named("elegy")); // extra event
+ list={};f.row(list,1,elegy,0x95497580u);f.row(list,3,elegy,0x31e9d2b1u);
+ assert(list.brokenTitles&&selectCard(list,0)==named("elegy"));
+ assert(!phone::appended(0).size);
+ f.list.data[2]=4;assert(!f.read().size);
+ f.list.data[2]=3;f.text.data[3]=0;assert(f.read().size==3&&!f.read().title);
+ f.types[2].data[3]=0;assert(!f.read().size);
+ FakePhone phone;
+ set<uint32_t> unique;
+ unsigned derived=0;
+ for(size_t i=0;i<size(titles);i++){
+   auto t=titles[i];
+   if(!t.label)++derived;
+   t.label=phoneKeys[i];
+   assert(unique.insert(t.label).second);
+   bool vent=i==size(editions);
+   auto base=named(vent?"elegy":editions[i].base);
+   auto expected=vent?named("elegyventuras"):&editions[i].card;
+   auto model=id(base->id);
+   list={};
+   phone.row(list,1,model,t.label);
+   phone.row(list,2,model,0x7f123456);
+   phone.row(list,3,model,t.label);
+   assert(selectCard(list,0)==expected&&selectCard(list,1)==base&&selectCard(list,2)==expected);
+   assert(selectCard(list,0,false,false)==base);
+   swap(list.names[0],list.names[1]);
+   assert(selectCard(list,0)==base&&selectCard(list,1)==expected);
+   list.ids[1]=model==elegy?id("sultan"):elegy;
+   assert(selectCard(list,1)==list.get(1));
+   list.ids[1]=model;list.bound--;
+   assert(selectCard(list,1)==base); // incomplete list
+ }
+ // No candidate title may collide with a regular model name.
+ for(auto m:models){
+   uint32_t n=0;for(uint8_t c:string_view(m.id)){n+=c;n+=n<<10;n^=n>>6;}
+   n+=n<<3;n^=n>>11;n+=n<<15;assert(!unique.contains(n));
+ }
+ assert(unique.size()==220&&derived==4);
+ printf("Verified %zu simulated phone title IDs including %u derived candidates. Duplicate, reorder and missing data cases passed.\n",unique.size(),derived);
+}
+
+unsigned checkStandouts(const Photo& studio){
+ unsigned errors=0,probes=0;
+ set<uint64_t> photos;
+ set<uint32_t> hashes;
+ set<int> tiles;
+ set<string> bases;
+ checkRows();
+ for(auto& e:editions){
+   const auto* base=named(e.base);
+   uint64_t model=0;
+   for(auto& m:models)if(string_view(m.id)==e.base)model=m.hash;
+   assert(model&&base&&e.kit&&e.standard&&e.preset);
+   assert(hashes.insert(e.preset).second&&tiles.insert(e.tile).second);
+   bases.insert(e.base);
+   GarageList g;
+   g.observe(g.item,e.kit,model);
+   g.observe(g.make,model);g.observe(g.label,model);
+   assert(selectCard(g,0)==base&&selectCard(g,-1)==nullptr&&!selectCard(g,1));
+   g.itemKeys[0]=e.preset;assert(selectCard(g,0)==&e.card);
+   if(e.inventory){g.itemKeys[0]=e.inventory;assert(selectCard(g,0)==&e.card);++probes;}
+   g.observe(g.added,0x0bba2261,1);assert(selectCard(g,0)==base);
+   bool used=false;
+   auto img=vehicleCard(e.card,"./images",studio,true,&used);
+   if(!img||!used){printf("Missing sheet for %s\n",e.card.name);++errors;continue;}
+   auto pixels=rgba(img);
+   uint64_t signature=1;int opaque=0;
+   for(int pos=0;pos<CW*280;pos++){
+     auto p=pixels[pos];if(p>>24)opaque++;
+     signature=(signature^p)*1099511628211ULL;
+   }
+   if(opaque<190000||!photos.insert(signature).second){
+     printf("Duplicate or invalid photo for %s\n",e.card.name);++errors;
+   }
+ }
+ printf("Standouts: %zu distinct photos, %zu models, %u direct item IDs, %zu preset matches, duplicate and title tests, %u errors\n",
+ photos.size(),bases.size(),probes,hashes.size(),errors);
+ if(photos.size()!=size(editions)||probes!=215||bases.size()!=113)++errors;
+ return errors;
+}
+int wmain(int argc,wchar_t** argv)try{
+ // The suite never invokes the game, writes to the installation or needs a controller.
+ fs::path root=argc==2?fs::path(argv[1]):fs::absolute(argv[0]).parent_path()/L"plugins"/L"GarageLens";
+ if(fs::exists(root/"plugins"/"GarageLens"))root/="plugins/GarageLens";
+ if(!fs::exists(root/"portraits")){puts("Usage: GarageLensCheck.exe <game or GarageLens folder>");return 2;}
+ fs::current_path(root);
+ checkSelection();
+ GdiplusStartupInput arg; ULONG_PTR token=0;
+ if(GdiplusStartup(&token,&arg,nullptr)!=Ok)return 3;
+ unsigned errors=0, total=0,base=0,custom=0;
+ {
+ auto studio=loadStudio(".");
+ errors+=checkStandouts(studio);
+ set<string> verified;
+
+ for(auto& f:fs::directory_iterator("portraits")){
+  if(f.path().extension()!=".png")continue;
+  auto id=f.path().stem().string();
+  total++;
+  const auto* c=named(id);
+  if(!c){printf("Unmapped portrait: %s\n",id.c_str());errors++;continue;}
+  bool used=false;
+  auto pic=vehicleCard(*c,"./images",studio,true,&used);
+  bool valid=false;
+  if(pic&&used){auto pixels=rgba(pic); valid=pixels.size()==720*432&&count_if(pixels.begin(),pixels.end(),[](uint32_t p){return (p>>24)>200;})>250000;}
+  if(!valid){printf("Malformed portrait: %s\n",id.c_str());errors++;continue;}
+  verified.insert(id);
+  bool matched=false;
+  for(auto& m:models)if(id==m.id){
+    GarageList check;check.observe(check.make,m.hash);check.observe(check.label,m.hash);
+    if(check.get(0)==c)matched=true;
+  }
+  if(matched){++base;continue;}
+  if(id=="elegyventuras"){++custom;continue;}
+  {printf("Missing native mapping: %s\n",id.c_str());++errors;}
+ }
+ printf("Studio: %u files, %u model IDs, %u custom portraits, %u errors\n",total,base,custom,errors);
+ if(total<194)errors++;
+ // Replay one observed 12-row fixture without reading the player's save.
+ const char* fixture[]={"growler","baller8","elegy","emerus","sultan","gauntlet4","emerus","carbonizzare","thrax","zorrusso","tempesta","penumbraff"};
+ const uint32_t actual[]={0x4dc079d7,0xcc8a305c,0x95497580,0x4ee74355,0x39da2754,0x734c5e50,0x4ee74355,0x7b8ab45f,0x3e3d1f59,0xd757d97d,0x1044926f,0xd3be5f0c};
+ uint32_t items[]={0,0,1845565316u,4233198284u,3920397944u,2422738064u,4233198284u,4263115138u,2869144953u,722797653u,3261969225u,89543010u};
+ uint64_t hashes[12]{};
+ for(int i=0;i<12;i++)for(auto& m:models)if(string_view(fixture[i])==m.id)hashes[i]=m.hash;
+ for(int i=0;i<12;i++)if(!hashes[i]||!verified.contains(fixture[i]))++errors;
+ if(!verified.contains("elegyventuras"))++errors;
+ auto before=chrono::steady_clock::now();
+
+ uint64_t hits=0;
+ for(int count=0;count<10000;count++){
+  GarageList list;
+  for(int i=2;i<12;i++)list.observe(list.item,items[i],hashes[i]);
+  for(auto hash:hashes){list.observe(list.make,hash);list.observe(list.label,hash);}
+  for(int i=0;i<12;i++)list.observe(list.added,actual[i],i<2?i+1:i-1);
+  if(count==0){
+    auto selected=selectCard(list,2);
+    printf("Reference phone label 0x95497580: %s\n",selected?selected->id:"missing");
+    if(!selected||!verified.contains(selected->id)||string_view(selected->id)!="elegyventuras")++errors;
+    if(string_view(selectCard(list,2,true,false)->id)!="elegy")++errors;
+  }
+  for(int i=0;i<23;i++){
+    int k=i<12?i:22-i;
+    auto c=selectCard(list,k);
+    if(c&&string_view(c->id)==(k==2?"elegyventuras":fixture[k]))++hits;
+  }
+ }
+ double us=chrono::duration<double,micro>(chrono::steady_clock::now()-before).count()/10000;
+ if(hits!=230000)++errors;
+ printf("10,000 lists with forward/back scrolling: %llu/230000 selections. Mean CPU workload %.2f us/list (no game or rendering).\n",hits,us);
+ }
+ GdiplusShutdown(token);puts(errors?"FAILED":"PASS");
+ return errors?1:0;
+}catch(...){puts("Could not load the specified folder.");return 4;}

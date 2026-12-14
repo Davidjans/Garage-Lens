@@ -47,7 +47,7 @@ internal class Launcher:Form{
             int x=35+(i++*19);using(var b=new SolidBrush(c))g.FillPolygon(b,new[]{new Point(x,58),new Point(x+12,34),new Point(x+25,34),new Point(x+13,58)});
         }
         using(var ft=new Font("Segoe UI",42,FontStyle.Bold,GraphicsUnit.Pixel))g.DrawString("Garage Lens",ft,Brushes.White,29,64);
-        using(var ft=new Font("Segoe UI",14,FontStyle.Bold,GraphicsUnit.Pixel))using(var b=new SolidBrush(mint))g.DrawString("SCOOTER BROS     /     0.4.1   BETA",ft,b,36,125);
+        using(var ft=new Font("Segoe UI",14,FontStyle.Bold,GraphicsUnit.Pixel))using(var b=new SolidBrush(mint))g.DrawString("SCOOTER BROS     /     "+Setup.Version+"   BETA",ft,b,36,125);
         using(var ft=new Font("Segoe UI",14,FontStyle.Regular,GraphicsUnit.Pixel))using(var b=new SolidBrush(sub))g.DrawString("GTA VI  1.0.2.1     •     Windows x64",ft,b,36,152);
         using(var p=new Pen(panel)){g.DrawLine(p,36,221,782,221);g.DrawLine(p,36,448,782,448);}
     }
@@ -90,7 +90,7 @@ internal class Launcher:Form{
         caption.Text="Choose your installation";
 
         info.Text="Select a detected folder or drag your game folder or runner .exe here.";
-        notice.Text="194 Studio portraits included  •  Settings and aliases are preserved.\nReplaced files are backed up in GarageLens-Backups.";
+        notice.Text="413 Studio portraits  •  Automatic matching in Scooter Bros  •  Your settings are preserved.\nReplaced files are backed up in GarageLens-Backups.";
         RefreshState();
     }
     void SetBusy(bool on){busy=on;foreach(var c in new Control[]{paths,install,browse,remove,scan,framework})c.Enabled=!on;bar.Visible=on;bar.Value=0;}
@@ -107,7 +107,7 @@ internal class Launcher:Form{
             model.Text=(exe??"—")+"     /     "+(exists?"Garage Lens detected":"New installation");
             var msg=Setup.Check(root,false);
             model.ForeColor=msg==null?mint:pink;
-            status.Text=msg??"VISE and Luau files detected, overlay enabled in vise.ini. Close the game before making changes.";
+            status.Text=msg??"VISE and Luau detected. Native previews require game profile 1.0.2.1. Tested on VODKA.";
             install.Text=exists?"Update / repair":"Install Garage Lens";
             if(msg!=null&&msg.StartsWith("VISE 0.5.0 required")){
                 string blocker=Setup.ViseBlock(root);
@@ -157,7 +157,7 @@ internal class Launcher:Form{
     }
     async void Run(bool del){
         var root=Folder;
-        if(MessageBox.Show(this,(del?"Remove matching files and keep settings?":"Install Garage Lens 0.4.1 in this folder?")+"\n\n"+root,Text,MessageBoxButtons.OKCancel,MessageBoxIcon.Question)!=DialogResult.OK)return;
+        if(MessageBox.Show(this,(del?"Remove matching files and keep settings?":(Setup.Installed(root)?"Update or repair":"Install")+" Garage Lens "+Setup.Version+" beta in this folder?")+"\n\n"+root,Text,MessageBoxButtons.OKCancel,MessageBoxIcon.Question)!=DialogResult.OK)return;
         SetBusy(true);model.Text="Checking files…";status.Text=root;
         try{
             var result=await Task.Run(()=>Setup.Apply(root,del,n=>BeginInvoke(new Action(()=>bar.Value=n))));

@@ -79,6 +79,16 @@ internal static class Tests {
             Assert(Setup.ViseBlock(clean)==null,"VISE rollback");
             Setup.InstallVise(clean,data,n=>{});
             Assert(Setup.Check(clean,false)==null&&Setup.ViseBlock(clean)!=null,"VISE ready");
+            Setup.Apply(clean,false,n=>{});
+            string carDir=Path.Combine(clean,"plugins/GarageLens");
+            Assert(File.ReadAllText(Path.Combine(clean,"scripts/GarageLens.luau")).Contains("GLNative:begin"),"native script");
+            Assert(File.ReadAllText(Path.Combine(carDir,"GarageLens.ini")).Contains("Standouts=1"),"auto matching on");
+            Assert(Directory.GetFiles(Path.Combine(carDir,"portraits"),"*.png").Length==194,"original set");
+            Assert(Directory.GetFiles(Path.Combine(carDir,"standouts"),"*.png").Length==15,"atlas set");
+            Assert(File.ReadAllText(Path.Combine(carDir,"Standouts.html")).Contains("standouts/atlas14.png"),"offline gallery");
+            Assert(!File.Exists(Path.Combine(carDir,"aliases.txt")),"no OCR files in fresh installs");
+            Assert(File.ReadAllBytes(Path.Combine(clean,"plugins/GarageLens.asi")).SequenceEqual(File.ReadAllBytes("plugins/GarageLens.asi")),"native binary");
+            Console.WriteLine("Fresh installation at {0}",clean);
             var collision=Path.Combine(baseDir,"Other");
             Make(collision,"vodka.exe");var proxy=Make(collision,"xinput1_4.dll","other");
             try{Setup.InstallVise(collision,data,n=>{});throw new Exception("conflict");}catch(IOException){}
@@ -92,18 +102,29 @@ internal static class Tests {
             Setup.Apply(root,false,n=>{});
             var backups=Path.Combine(root,"GarageLens-Backups");
             Assert(!Directory.Exists(backups),"no redundant backup");
+            File.WriteAllText(asi,"previous plugin");File.WriteAllText(script,"previous script");
+            string sheet=Path.Combine(root,"plugins/GarageLens/standouts/atlas14.png");
+            File.Delete(sheet);
+            Setup.Apply(root,false,n=>{});
+            Assert(File.Exists(sheet)&&File.ReadAllText(script).Contains("GLNative:begin"),"upgrade native script and repair atlas");
+            Assert(Directory.GetFiles(backups,"GarageLens.asi",SearchOption.AllDirectories).Any(p=>File.ReadAllText(p)=="previous plugin"),"ASI backup");
+            Assert(Directory.GetFiles(backups,"GarageLens.luau",SearchOption.AllDirectories).Any(p=>File.ReadAllText(p)=="previous script"),"script backup");
+            Assert(File.ReadAllText(ini)=="my settings"&&File.ReadAllText(aliases)=="my aliases","settings preserved on upgrade");
             var tile=Directory.GetFiles(tiles,"*.png")[0];File.WriteAllText(tile,"previous");
+            File.WriteAllText(sheet,"old sheet");File.WriteAllText(script,"old companion");
             bool failed=false;
             using(var held=new FileStream(asi,FileMode.Open,FileAccess.Read,FileShare.None)){
                 try{Setup.Apply(root,false,n=>{});}catch(IOException){failed=true;}
             }
             Assert(failed&&File.ReadAllText(tile)=="previous"&&Directory.Exists(backups),"rollback");
+            Assert(File.ReadAllText(sheet)=="old sheet"&&File.ReadAllText(script)=="old companion","consistent rollback");
             Setup.Apply(root,false,n=>{});
             Assert(new FileInfo(tile).Length>10000,"repaired");
             Assert(Directory.GetFiles(backups,Path.GetFileName(tile),SearchOption.AllDirectories).Any(f=>File.ReadAllText(f)=="previous"),"backup");
             File.WriteAllText(tile,"custom");
             Setup.Apply(root,true,n=>{});
             Assert(!File.Exists(asi)&&!File.Exists(script)&&Directory.GetFiles(tiles).Length==1,"uninstalled");
+            Assert(!File.Exists(sheet)&&!File.Exists(Path.Combine(root,"plugins/GarageLens/Standouts.html")),"gallery removed");
             Assert(File.ReadAllText(tile)=="custom"&&File.ReadAllText(ini)=="my settings"&&File.ReadAllText(aliases)=="my aliases"&&File.ReadAllText(unrelated)=="sample","preserved");
             Console.WriteLine("PASS {0} checks, {1} layouts",count,i);return 0;
         }catch(Exception ex){Console.Error.WriteLine(ex);return 1;}

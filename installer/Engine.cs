@@ -10,13 +10,19 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Security.Cryptography;
 
+[assembly: AssemblyTitle("Garage Lens Setup")]
+[assembly: AssemblyProduct("Garage Lens")]
+[assembly: AssemblyVersion("0.5.0.0")]
+[assembly: AssemblyFileVersion("0.5.0.0")]
+[assembly: AssemblyInformationalVersion("0.5.0 beta (native.7)")]
+
 internal static partial class Setup {
-    internal const string Version="0.4.1";
+    internal const string Version="0.5.0";
     internal const string ViseUrl="https://github.com/letilav0/VISE/releases/tag/v0.5.0";
     internal static readonly string[] Layouts={"","bin","runtime","runtime/bin","target/release","target/diag","target/debug","larp/bin","vodka/bin","minixs/bin","dilih/bin","jaxe/bin","vesper","larp","vodka"};
     static readonly Regex Runner=new Regex(@"^(?:larp[\w.-]*|vodka[\w.-]*|gimzzy[\w.-]*|gimmzy[\w.-]*|scarlett[\w.-]*|thanos[\w.-]*|kittygasm[\w.-]*|dilih[\w.-]*|jaxe[\w.-]*|minixs[\w.-]*|darner[\w.-]*|(?:re)?victory[\w.-]*|oceandrive[\w.-]*|vesper[a]?|foxhound|bandaid|nerr|harp|darp|kestrel|vibox|ghostx|larpcity|quicksilvervi|viking|legend|vice|xmem(?:-win)?|ditto)\.exe$",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
     const string Asi="plugins/GarageLens.asi",Dir="plugins/GarageLens/",Script="scripts/GarageLens.luau";
-    static bool Setting(string n){return n==Dir+"aliases.txt"||n==Dir+"GarageLens.ini";}
+    static bool Setting(string n){return n==Dir+"GarageLens.ini";}
     internal static string Executable(string root){
         if(!Directory.Exists(root))return null;
         return Directory.EnumerateFiles(root,"*.exe").Select(Path.GetFileName)
@@ -100,7 +106,11 @@ internal static partial class Setup {
         string err=Check(root,remove);if(err!=null)throw new IOException(err);
         using(var zip=new ZipArchive(Resource("GarageLens.zip"),ZipArchiveMode.Read)){
             var entries=zip.Entries.Where(e=>e.Name!="").OrderBy(e=>e.FullName==Asi?1:0).ToArray();
-            if(entries.Length!=201||entries.Count(e=>e.FullName==Asi)!=1||entries.Count(e=>e.FullName==Script)!=1)
+            var names=new HashSet<string>(entries.Select(e=>e.FullName),StringComparer.OrdinalIgnoreCase);
+            if(entries.Length!=215||names.Count!=entries.Length||!names.Contains(Asi)||!names.Contains(Script)||
+               !names.Contains(Dir+"GarageLens.ini")||!names.Contains(Dir+"NOTICE.txt")||!names.Contains(Dir+"studio.png")||!names.Contains(Dir+"Standouts.html")||
+               names.Count(n=>n.StartsWith(Dir+"portraits/",StringComparison.Ordinal)&&n.EndsWith(".png",StringComparison.Ordinal))!=194||
+               !Enumerable.Range(0,15).All(i=>names.Contains(Dir+"standouts/atlas"+i.ToString("00")+".png")))
                 throw new InvalidDataException("Payload");
             string stamp=DateTime.UtcNow.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N").Substring(0,8);
             string backup=Safe(root,"GarageLens-Backups/"+stamp);
@@ -144,7 +154,7 @@ internal static partial class Setup {
             }
             return (remove?"Files removed":"Installation verified")+" • "+changed+
                 (backed>0?"   Backup • "+"GarageLens-Backups\\"+stamp:"")+
-                (remove&&kept>2?"   Modified files kept.":"");
+                (remove&&kept>1?"   Modified files kept.":"");
         }
     }
 }

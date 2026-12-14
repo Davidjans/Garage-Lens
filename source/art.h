@@ -1,4 +1,5 @@
 #pragma once
+#include "standouts.h"
 #include <objidl.h>
 #include <gdiplus.h>
 #include <filesystem>
@@ -186,6 +187,24 @@ static Photo card(const Car& car,const Photo& pic,const Photo& studio,bool portr
 // absent, malformed or unsupported, switch to the local catalog instead.
 static Photo vehicleCard(const Car& car,const fs::path& images,const Photo& studio,bool prefer=true,bool* used=nullptr){
  if(used)*used=false;
+ // Decode sheets only on the image worker. Use the stock frame and lettering.
+ if(auto e=cardEdition(car)){
+   if(prefer){
+     auto n=e->tile/15,cell=e->tile%15;
+     auto sheet=loadImage(images.parent_path()/L"standouts",string("atlas")+(n<10?"0":"")+to_string(n));
+     if(sheet&&sheet->GetWidth()==1448&&sheet->GetHeight()==1086){
+       int x=cell%3,y=cell/3;
+       int x0=x*1448/3+2,x1=(x+1)*1448/3-2,y0=y*1086/5+2,y1=(y+1)*1086/5-2;
+       auto pic=bitmap(508,227);
+       bool ok=false;
+       {Graphics draw(pic.get());draw.SetInterpolationMode(InterpolationModeHighQualityBicubic);
+        ok=draw.DrawImage(sheet.get(),Rect(0,0,508,227),x0,y0,x1-x0,y1-y0,UnitPixel)==Ok;}
+       if(ok){if(used)*used=true;return card(car,pic,studio,true);}
+     }
+   }
+   auto base=named(e->base);
+   return base?vehicleCard(*base,images,studio,prefer):Photo{};
+ }
  const bool special=string_view(car.id)=="elegyventuras";
  if(prefer){
    auto p=loadImage(images.parent_path()/L"portraits",car.id);

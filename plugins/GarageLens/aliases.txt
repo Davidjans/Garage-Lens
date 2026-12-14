@@ -1,4 +1,0 @@
-# One custom phone name per line. Remove the leading # to enable an example.
-# See models.txt for model IDs. Do not add spaces around the equals sign.
-# Laguna=comet7
-# My coupe=penumbraff

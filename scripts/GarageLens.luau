@@ -1,27 +1,72 @@
--- Read-only VISE companion. Never opens a phone, selects a row or consumes input.
--- An open phone alone cannot start a preview. The ASI recognizes Scooter Bros.
+-- Garage Lens Native preview. VISE 0.5.0, profile 1.0.2.1.
+-- Only inspect the next message. Never remove, change, or synthesize input.
 local phone = vise.gameui and vise.gameui.phone
-if not (phone and phone.is_open and vise.events and vise.events.emit) then return end
-local last = false
-local elapsed = 1
-local back = vise.joaat("INPUT_CELLPHONE_CANCEL")
-local accept = vise.joaat("INPUT_CELLPHONE_SELECT")
-local held = false
-local function pressed(action)
-    local ok, down = pcall(vise.native.call, "PAD::IS_CONTROL_PRESSED", "i32,u32->b", 0, action)
-    return ok and down == true
+if not (phone and phone.is_open and vise.events and vise.native and buffer) then return end
+local emit = vise.events.emit
+local packet = buffer.create(64)
+local live, active, sub, elapsed, previous = false, false, false, 0, nil
+local firstFocus = nil
+local function reset()
+    firstFocus = nil
+    active, sub, previous = false, false, nil
+    emit("GLNative:clear")
 end
-vise.on_tick(function(dt)
-    local open = phone.is_open()
+local function update(dt)
+    if not phone.is_open() then
+        if live then reset() end
+        live = false
+        return
+    end
+    if not live then reset() elapsed = 1 live = true end
     elapsed += dt
-    local key = open and (pressed(back) or pressed(accept))
-    if key and not held then
-        vise.events.emit("GarageLens:leave")
+    if elapsed >= 0.20 then emit("GLNative:pulse") elapsed = 0 end
+    buffer.fill(packet,0,0)
+    local ok, has = pcall(vise.native.call, "UIEVENTS::EVENTS_UI_PEEK_MESSAGE", "u32,buf->b", 0xC44A10D7, packet)
+    if not ok or type(has) ~= "boolean" then
+        reset()
+        return false
     end
-    held = key
-    if open ~= last or (open and elapsed >= 0.20) then
-        vise.events.emit(if open then "GarageLens:open" else "GarageLens:closed")
-        elapsed = 0
+    -- The phone sometimes reuses its initial selection without a focus event.
+    -- Wait for the normal event first. The ASI also requires a verified garage list.
+    if active and not sub and firstFocus then
+        firstFocus -= dt
+        if firstFocus <= 0 and not has then
+            firstFocus = nil
+            emit("GLNative:row", 0)
+        end
     end
-    last = open
+    if not has then previous = nil return end
+    local kind, index, key = buffer.readu32(packet,0), buffer.readu32(packet,4), buffer.readu32(packet,8)
+    local tag = string.format("%x:%x:%x", kind, index, key)
+    if previous == tag then return end
+    previous = tag
+    if kind == 0xB841988C then
+        firstFocus = nil
+        if key == 0xE15DE0A1 then
+            -- Always refresh. This also handles a modified garage or a different player.
+            active, sub, firstFocus = true, false, 0.42
+            emit("GLNative:begin")
+        elseif active and key == 0x2550B557 then
+            sub = true
+            emit("GLNative:hide")
+        elseif active and sub and key == 0x728E4B44 then
+            sub = false
+            emit("GLNative:hide")
+        else
+            reset()
+        end
+    elseif active and not sub and kind == 0x984750E7 then
+        if key < 512 and index <= key then firstFocus = nil emit("GLNative:row", key)
+        else reset() end
+    elseif active and kind == 0xDA4D50F6 then
+        emit("GLNative:hide")
+    end
+end
+local unavailable = false
+vise.on_tick(function(dt)
+    if not unavailable and update(dt) == false then
+        unavailable = true
+        vise.log("Garage Lens: phone events unavailable")
+    end
 end)
+vise.log("Garage Lens: native phone reader ready")
