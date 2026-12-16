@@ -54,8 +54,8 @@ $root=(Resolve-Path -LiteralPath $GameDir).Path
 $game=Get-Process -Name vodka -ErrorAction SilentlyContinue | Where-Object { $_.Path -and (Split-Path -Parent $_.Path) -eq $root }
 if (!$game) {throw "Load the reference save in VODKA first. The test will never start the game."}
 $log=Join-Path $root 'vise.log'
-if (!(Select-String -LiteralPath $log -SimpleMatch 'Garage Lens 0.5.0-native.7 loaded' -Quiet) -or
-    !(Select-String -LiteralPath $log -SimpleMatch 'Garage Lens: native phone reader ready' -Quiet)) {throw "Garage Lens native.7 is not ready."}
+if (!(Select-String -LiteralPath $log -SimpleMatch 'Garage Lens 0.5.1 loaded' -Quiet) -or
+    !(Select-String -LiteralPath $log -SimpleMatch 'Garage Lens: native phone reader ready' -Quiet)) {throw "Garage Lens 0.5.1 is not ready."}
 if (!(Select-String -LiteralPath (Join-Path $root 'vise.ini') -Pattern '^\s*enable_luau_watch\s*=\s*true\b' -Quiet)) {throw "This test requires VISE script watching."}
 $dest=Join-Path $root 'scripts\GarageLensLocalQA.luau'
 if (Test-Path -LiteralPath $dest) {throw "A local test is already installed. Leaving it untouched."}

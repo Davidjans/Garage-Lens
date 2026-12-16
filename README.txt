@@ -1,25 +1,30 @@
-Garage Lens 0.5.0 beta | Native reader 0.5.0-native.7
+Garage Lens 0.5.1 beta | Updated for VISE 0.6.2
 Vehicle previews for Scooter Bros in GTA VI
 
-Windows 10 or 11 x64, .NET Framework 4.8 for setup. Tested in single player
-on VODKA with game profile 1.0.2.1, VISE 0.5.0, Luau and the HUD enabled.
+Windows 10 or 11 x64, .NET Framework 4.8 for setup. Single player only.
+Game profile 1.0.2.1 with VISE 0.5.x or 0.6.x, Luau and the HUD enabled.
+Tested in-game on VODKA 0.7.6 with VISE 0.6.2. The VISE 0.6.0 Windows
+bundle and SDK passed offline checks.
 Other runners are unverified. The mod checks the game image and handlers.
 
 Windows setup
 1. Close the game. Run Garage-Lens-Setup.exe.
 2. Select the folder containing your runner executable, such as vodka.exe.
 3. If offered, choose Install VISE. Confirm the download from the official
-   VISE GitHub release. Setup verifies its SHA-256 before installation.
+   VISE 0.6.2 GitHub release. Setup verifies its SHA-256 before installation.
+   Setup leaves an existing VISE installation untouched. To upgrade VISE,
+   use https://github.com/letilav0/VISE/releases/tag/v0.6.2 separately.
 4. Choose Install Garage Lens or Update / repair. Launch the game, open
    Scooter Bros and highlight a car or bike. Ctrl+Shift+L toggles the HUD.
 
 Manual ZIP
-Install VISE with plugins\vise-luau.asi present and enable_overlay = true
-under [vise] in vise.ini. Close the game and back up any previous mod.
+Install VISE with plugins\vise-luau.asi. The default configuration works.
+If you disabled the HUD, set enable_overlay = true under [vise] in vise.ini.
+Close the game and back up any previous mod.
 Merge plugins and scripts from the extracted ZIP into the runner folder.
 Keep your existing plugins\GarageLens\GarageLens.ini when upgrading.
 Always replace the ASI and the Luau script together. The ZIP is complete.
-https://github.com/GreyTheImp/Garage-Lens/releases/tag/v0.5.0
+https://github.com/GreyTheImp/Garage-Lens/releases/tag/v0.5.1
 
 To adjust the preview, edit LeftPercent, TopPercent and WidthPercent under
 [Preview] in GarageLens.ini and restart the game. Setup keeps your INI and

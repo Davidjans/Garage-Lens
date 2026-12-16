@@ -6,11 +6,10 @@ using System.Net;
 using System.Text;
 
 internal static partial class Setup {
-    const string Bundle="VISE-Runner-Bundle-0.5.0-windows-x64";
-    const string DownloadUrl="https://github.com/letilav0/VISE/releases/download/v0.5.0/"+Bundle+".zip";
-    const string Digest="48B2D7D421A384FF0B4AAD9E3B41F70176417D8DEC862C07F164D64DB8441A6E";
-    const int Size=5466027;
-    const string Defaults="[vise]\r\ntick_hz = 60\r\nlog_level = info\r\nenable_luau_watch = true\r\nenable_overlay = true\r\n\r\n[luau]\r\nmax_scripts = 32\r\n";
+    const string Bundle="VISE-Runner-Bundle-"+ViseVersion+"-windows-x64";
+    const string DownloadUrl="https://github.com/letilav0/VISE/releases/download/v"+ViseVersion+"/"+Bundle+".zip";
+    const string Digest="55B56D9967B983A8C5E0F09A433E051B9914887EB33E6E427603B5F421FC5CB2";
+    const int Size=6045432;
     // Keep the entry proxy last so a partial install cannot activate the host.
     static readonly string[] Parts={
         "licenses/VISE.txt","licenses/Luau.txt","profiles/1.0.2.1.json","profiles/natives.1.0.2.1.json",
@@ -64,7 +63,7 @@ internal static partial class Setup {
                         byte[] bytes;
                         using(var buffer=new MemoryStream()){
                             using(var input=entry.Open())input.CopyTo(buffer);
-                            bytes=key=="vise.ini"?Encoding.ASCII.GetBytes(Defaults):buffer.ToArray();
+                            bytes=buffer.ToArray();
                         }
                         string expected=Hash(new MemoryStream(bytes));
                         using(var file=new FileStream(temp,FileMode.CreateNew,FileAccess.Write))file.Write(bytes,0,bytes.Length);

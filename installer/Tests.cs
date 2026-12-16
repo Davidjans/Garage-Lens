@@ -58,11 +58,25 @@ internal static class Tests {
             Assert(Setup.Find(root,false).Count==0,"ignore installers");
             Make(root,"vodka.exe");Directory.CreateDirectory(Path.Combine(root,"script-host"));
             Assert(Setup.Check(root,false)!=null,"integrated host");
-            Host(root);Make(root,"vise.ini",";enable_overlay = true\nenable_overlay = false");
+            Host(root);Make(root,"vise.ini","[vise]\n;enable_overlay = true\nenable_overlay = false");
             Assert(Setup.Check(root,false)!=null,"disabled HUD");
+            foreach(string ver in new[]{"0.5.0","0.5.2","0.6.0","0.6.2"}){
+                Make(root,"vise-bundle.json","{\"version\":\""+ver+"\",\"target_build\":\"1.0.2.1\"}");
+                Make(root,"vise.ini","[vise]\ngame_tick = frame\n;enable_overlay = false\n[luau]\nmax_scripts = 32\n");
+                string detected;
+                Assert(Setup.Check(root,false,out detected)==null&&detected==ver,"default HUD "+ver);
+                Make(root,"vise.ini","[vise]\nenable_overlay=true\nenable_overlay = 0 ; off\n[luau]\nenable_overlay = 1");
+                Assert(Setup.Check(root,false)!=null,"respect explicit HUD opt-out "+ver);
+            }
+            foreach(string ver in new[]{"0.4.0","0.7.0","0.6.2-beta","0.6.2.0","1.0.0"}){
+                Make(root,"vise-bundle.json","{\"version\":\""+ver+"\",\"target_build\":\"1.0.2.1\"}");
+                Make(root,"vise.ini","[vise]\nenable_overlay = 1");
+                Assert(Setup.Check(root,false)!=null,"unverified "+ver);
+            }
             Host(root);Make(root,"vise-bundle.json","{\"target_build\":\"1.0.3.0\",\"version\":\"0.5.0\"}");
             Assert(Setup.Check(root,false)!=null,"wrong build");
             Host(root);
+            Make(root,"vise-bundle.json","{\"version\":\"0.6.2\",\"target_build\":\"1.0.2.1\"}");
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             Preview(root,true);
@@ -79,7 +93,11 @@ internal static class Tests {
             Assert(Setup.ViseBlock(clean)==null,"VISE rollback");
             Setup.InstallVise(clean,data,n=>{});
             Assert(Setup.Check(clean,false)==null&&Setup.ViseBlock(clean)!=null,"VISE ready");
+            string stock=File.ReadAllText(Path.Combine(clean,"vise.ini")),actual;
+            Assert(Setup.Check(clean,false,out actual)==null&&actual=="0.6.2","official VISE bundle");
+            Assert(!stock.Contains("enable_overlay")&&stock.Contains("game_tick = frame"),"stock 0.6.2 configuration");
             Setup.Apply(clean,false,n=>{});
+            Assert(File.ReadAllText(Path.Combine(clean,"vise.ini"))==stock,"keep stock INI");
             string carDir=Path.Combine(clean,"plugins/GarageLens");
             Assert(File.ReadAllText(Path.Combine(clean,"scripts/GarageLens.luau")).Contains("GLNative:begin"),"native script");
             Assert(File.ReadAllText(Path.Combine(carDir,"GarageLens.ini")).Contains("Standouts=1"),"auto matching on");

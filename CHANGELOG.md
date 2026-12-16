@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.1 beta · 16 December 2026
+
+### VISE 0.6.2 compatibility
+
+- Fixed setup rejecting VISE 0.6.0 and 0.6.2. Setup now shows the version from the bundle manifest and still accepts 0.5.x for game profile 1.0.2.1.
+- The stock VISE configuration works without editing `vise.ini`. Setup still warns when the overlay is explicitly disabled.
+- On a clean installation, **Install VISE** offers the official 0.6.2 Windows bundle and verifies its size and SHA-256. Existing VISE files stay in place.
+- Garage Lens checks the HUD drawing functions before starting the vehicle reader and logs missing Luau features.
+- Added tests for the VISE host API, phone script and installer. The 413 portraits and automatic matching rules are unchanged.
+
+Close the game and choose **Update / repair**. To upgrade VISE itself, use its [official installer](https://github.com/letilav0/VISE/releases/tag/v0.6.2).
+
 ## 0.5.0 beta · 14 December 2026
 
 ### Automatic previews in Scooter Bros

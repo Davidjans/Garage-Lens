@@ -1,3 +1,7 @@
+#pragma once
+#include <cstddef>
+#include "vise.h"
+
 struct ViseUiDrawBridge {
     uint32_t size = sizeof(ViseUiDrawBridge);
     void* ctx = nullptr;
@@ -53,3 +57,8 @@ struct ViseUiDrawBridge {
                                         float r, float g, float b, float a,
                                         float rounding, float thickness) = nullptr;
 };
+
+inline bool hasCanvas(const ViseUiDrawBridge& ui) noexcept {
+    return ui.size >= offsetof(ViseUiDrawBridge, destroy_canvas) + sizeof(ui.destroy_canvas)
+        && ui.create_canvas && ui.update_canvas && ui.draw_canvas && ui.destroy_canvas;
+}

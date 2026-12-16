@@ -99,21 +99,22 @@ internal class Launcher:Form{
         canInstallVise=false;framework.Text="VISE guide  ↗";framework.BackColor=panel;framework.ForeColor=mint;
         install.Text="Install";
         model.ForeColor=mint;model.Text="Waiting for a folder";
-        status.Text="Requires VISE 0.5.x with overlay and Luau enabled.";
+        status.Text="Requires VISE 0.5.x or 0.6.x with Luau and the HUD enabled.";
         if(root=="")return;
         try{
             string exe=Setup.Executable(root);
             bool exists=Setup.Installed(root);
             model.Text=(exe??"—")+"     /     "+(exists?"Garage Lens detected":"New installation");
-            var msg=Setup.Check(root,false);
+            string hostVersion;
+            var msg=Setup.Check(root,false,out hostVersion);
             model.ForeColor=msg==null?mint:pink;
-            status.Text=msg??"VISE and Luau detected. Native previews require game profile 1.0.2.1. Tested on VODKA.";
+            status.Text=msg??("VISE"+(hostVersion==""?"":" "+hostVersion)+" and Luau detected. Garage Lens requires game profile 1.0.2.1.");
             install.Text=exists?"Update / repair":"Install Garage Lens";
-            if(msg!=null&&msg.StartsWith("VISE 0.5.0 required")){
+            if(msg!=null&&msg.StartsWith(Setup.MissingVise,StringComparison.Ordinal)){
                 string blocker=Setup.ViseBlock(root);
                 if(blocker==null){
                     canInstallVise=true;framework.Text="Install VISE";framework.BackColor=mint;framework.ForeColor=BackColor;
-                    status.Text="VISE is missing. Install VISE 0.5.0 first, then choose Install Garage Lens.";
+                    status.Text="VISE is missing. Install VISE "+Setup.ViseVersion+" first, then choose Install Garage Lens.";
                 }else status.Text=msg+"   "+blocker;
             }
             install.Enabled=msg==null;
@@ -144,10 +145,10 @@ internal class Launcher:Form{
             return;
         }
         var root=Folder;
-        string prompt="Download VISE 0.5.0 from github.com/letilav0/VISE (5.5 MB) and install it here?\n\n"+root+
+        string prompt="Download VISE "+Setup.ViseVersion+" from github.com/letilav0/VISE (6.05 MB) and install it here?\n\n"+root+
             "\n\nThis installs the core, xinput1_4.dll, Luau, profiles and licenses with the HUD enabled. VISE can load other plugins in this folder. Only continue if you trust them. Uninstalling Garage Lens leaves VISE in place.";
         if(MessageBox.Show(this,prompt,"Install VISE",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
-        SetBusy(true);model.Text="Downloading and verifying VISE 0.5.0…";status.Text=root;
+        SetBusy(true);model.Text="Downloading and verifying VISE "+Setup.ViseVersion+"…";status.Text=root;
         try{
             Action<int> report=n=>BeginInvoke(new Action(()=>bar.Value=n));
             await Task.Run(()=>Setup.InstallVise(root,Setup.Fetch(report),report));

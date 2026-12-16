@@ -1,4 +1,4 @@
-// Garage Lens Native test build. VISE 0.5.0, profile 1.0.2.1.
+// Keep VISE ABI 1.5 as the minimum. The 1.7 host adds fields at the end.
 #include <windows.h>
 #include <objidl.h>
 #include <gdiplus.h>
@@ -136,7 +136,7 @@ void VISE_CALL hud(void* ctx,const vise_draw_api_v1* d) noexcept try{
  {lock_guard l(s.guard);p=s.panel;if(s.noteUntil>GetTickCount64())note=s.note;}
  auto now=GetTickCount64();float W=d->viewport_width,H=d->viewport_height;
  if(W<100||H<100)return;
- if(!note.empty()&&d->draw_text){
+ if(!note.empty()&&d->draw_text&&d->draw_rect){
    d->draw_rect(d->ctx,W*.31f,H*.083f,W*.38f,H*.05f,.04f,.09f,.13f,.94f,10);
    d->draw_text(d->ctx,W*.5f,H*.095f,vise::view(note),H/900.f,.43f,1.f,.85f,1.f,VISE_TEXT_ALIGN_CENTER);
  }
@@ -199,7 +199,7 @@ DWORD WINAPI threadMain(void* arg){
 }
 VISE_PLUGIN_ENTRY(const vise_host_api_v1* host,vise_plugin_info_v1* info) try{
  vise::Host api(host);if(api.check()!=VISE_OK||instance)return VISE_ERR_ABI_MISMATCH;
- if(vise::fill_info(info,"Garage Lens","0.5.0-native.7","Garage Lens contributors")!=VISE_OK)return VISE_ERR_INVALID_ARG;
+ if(vise::fill_info(info,"Garage Lens","0.5.1","Garage Lens contributors")!=VISE_OK)return VISE_ERR_INVALID_ARG;
  auto s=make_unique<State>();s->host=api;
  HMODULE self=nullptr;wchar_t file[2048]{};
  if(!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS|GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,(LPCWSTR)&threadMain,&self)||!GetModuleFileNameW(self,file,2048))return VISE_ERR_UNAVAILABLE;
@@ -211,14 +211,17 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1* host,vise_plugin_info_v1* info) try{
  s->editionsOn=s->portraits&&setting(L"Standouts",1,0,1)!=0;
  s->debug=setting(L"NativeDebug",0,0,1)!=0;
  s->autoVenturas=setting(L"AutoVenturas",1,0,1)!=0;
- if(!s->reader.bind(api))return VISE_ERR_NOT_SUPPORTED;
  s->xPercent=setting(L"LeftPercent",15,0,95)*.01f;
  s->yPercent=setting(L"TopPercent",34,0,95)*.01f;
  s->widthPercent=setting(L"WidthPercent",21,13,32)*.01f;
  using BridgeFn=int(VISE_CALL*)(void*,uint32_t);
  auto dll=GetModuleHandleW(L"vise_core.dll");
  auto bind=dll?(BridgeFn)GetProcAddress(dll,"vise_core_get_ui_bridge"):nullptr;
- if(!bind||!bind(&s->ui,sizeof(s->ui))||!s->ui.draw_canvas||!s->ui.create_canvas||!s->ui.update_canvas)return VISE_ERR_NOT_SUPPORTED;
+ if(!bind||!bind(&s->ui,sizeof(s->ui))||!hasCanvas(s->ui)){
+   api.log(VISE_LOG_WARN,"Garage Lens: VISE HUD canvas unavailable. Check the VISE version and overlay setting.");
+   return VISE_ERR_NOT_SUPPORTED;
+ }
+ if(!s->reader.bind(api))return VISE_ERR_NOT_SUPPORTED;
  if(api.register_tick(tick,s.get(),&s->tick)!=VISE_OK)return VISE_ERR_UNAVAILABLE;
  if(api.register_hud(hud,s.get(),&s->hud)!=VISE_OK){api.unregister_tick(s->tick);return VISE_ERR_UNAVAILABLE;}
 
@@ -230,7 +233,7 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1* host,vise_plugin_info_v1* info) try{
  }
  s->worker=CreateThread(nullptr,0,threadMain,s.get(),0,nullptr);
  if(!s->worker){detachPhone(*s);api.unregister_hud(s->hud);api.unregister_tick(s->tick);return VISE_ERR_UNAVAILABLE;}
- instance=s.release();api.log(VISE_LOG_INFO,"Garage Lens 0.5.0-native.7 loaded");return VISE_OK;
+ instance=s.release();api.log(VISE_LOG_INFO,"Garage Lens 0.5.1 loaded on VISE ABI "+to_string(host->abi_major)+"."+to_string(host->abi_minor));return VISE_OK;
 }catch(...){return VISE_ERR_INTERNAL;}
 VISE_PLUGIN_SHUTDOWN(const vise_host_api_v1*){
  auto* s=instance;if(!s)return;

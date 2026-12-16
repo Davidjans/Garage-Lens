@@ -12,13 +12,15 @@ using System.Security.Cryptography;
 
 [assembly: AssemblyTitle("Garage Lens Setup")]
 [assembly: AssemblyProduct("Garage Lens")]
-[assembly: AssemblyVersion("0.5.0.0")]
-[assembly: AssemblyFileVersion("0.5.0.0")]
-[assembly: AssemblyInformationalVersion("0.5.0 beta (native.7)")]
+[assembly: AssemblyVersion("0.5.1.0")]
+[assembly: AssemblyFileVersion("0.5.1.0")]
+[assembly: AssemblyInformationalVersion("0.5.1 beta")]
 
 internal static partial class Setup {
-    internal const string Version="0.5.0";
-    internal const string ViseUrl="https://github.com/letilav0/VISE/releases/tag/v0.5.0";
+    internal const string Version="0.5.1";
+    internal const string ViseVersion="0.6.2";
+    internal const string ViseUrl="https://github.com/letilav0/VISE/releases/tag/v"+ViseVersion;
+    internal const string MissingVise="VISE is incomplete or missing • ";
     internal static readonly string[] Layouts={"","bin","runtime","runtime/bin","target/release","target/diag","target/debug","larp/bin","vodka/bin","minixs/bin","dilih/bin","jaxe/bin","vesper","larp","vodka"};
     static readonly Regex Runner=new Regex(@"^(?:larp[\w.-]*|vodka[\w.-]*|gimzzy[\w.-]*|gimmzy[\w.-]*|scarlett[\w.-]*|thanos[\w.-]*|kittygasm[\w.-]*|dilih[\w.-]*|jaxe[\w.-]*|minixs[\w.-]*|darner[\w.-]*|(?:re)?victory[\w.-]*|oceandrive[\w.-]*|vesper[a]?|foxhound|bandaid|nerr|harp|darp|kestrel|vibox|ghostx|larpcity|quicksilvervi|viking|legend|vice|xmem(?:-win)?|ditto)\.exe$",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
     const string Asi="plugins/GarageLens.asi",Dir="plugins/GarageLens/",Script="scripts/GarageLens.luau";
@@ -57,6 +59,11 @@ internal static partial class Setup {
     }
     internal static bool Installed(string root){return File.Exists(Path.Combine(root,Asi));}
     internal static string Check(string root,bool uninstall){
+        string ignored;
+        return Check(root,uninstall,out ignored);
+    }
+    internal static string Check(string root,bool uninstall,out string hostVersion){
+        hostVersion="";
         string exe=Executable(root);
         if(exe==null)return "Choose the runner folder or its .exe file.";
         foreach(var file in Directory.GetFiles(root,"*.exe").Where(f=>Runner.IsMatch(Path.GetFileName(f))))
@@ -67,19 +74,23 @@ internal static partial class Setup {
         foreach(string f in new[]{"vise_core.dll","xinput1_4.dll","vise.ini","plugins/vise-luau.asi","profiles/1.0.2.1.json","profiles/natives.1.0.2.1.json"})
             if(!File.Exists(Path.Combine(root,f))){
                 if(Directory.Exists(Path.Combine(root,"script-host")))return "Integrated host detected. Do not install a second VISE.";
-                return "VISE 0.5.0 required. Missing • "+f;
+                return MissingVise+f;
             }
         string bundle=Path.Combine(root,"vise-bundle.json");
         if(File.Exists(bundle)){
             string json=File.ReadAllText(bundle);
-            if(!Regex.IsMatch(json,"\"target_build\"\\s*:\\s*\"1\\.0\\.2\\.1\"")||
-               !Regex.IsMatch(json,"\"version\"\\s*:\\s*\"0\\.5\\.\\d+\""))
-                return "Unverified VISE version. Use VISE 0.5.x for 1.0.2.1.";
+            if(!Regex.IsMatch(json,"\"target_build\"\\s*:\\s*\"1\\.0\\.2\\.1\""))
+                return "Unsupported VISE game profile. Garage Lens requires 1.0.2.1.";
+            var version=Regex.Match(json,"\"version\"\\s*:\\s*\"(0\\.[56]\\.[0-9]+)\"");
+            if(!version.Success)return "Unverified VISE version. Use VISE "+ViseVersion+" for game profile 1.0.2.1.";
+            hostVersion=version.Groups[1].Value;
         }
-        bool inVise=false,overlay=false;
+        // CoreConfig defaults to the vise section and enables the HUD in both
+        // release lines. The official 0.6.2 INI omits enable_overlay entirely.
+        bool inVise=true,overlay=true;
         foreach(string line in File.ReadLines(Path.Combine(root,"vise.ini"))){
             string value=line.Split(';','#')[0].Trim();
-            if(value.StartsWith("["))inVise=value.Equals("[vise]",StringComparison.OrdinalIgnoreCase);
+            if(value.StartsWith("["))inVise=Regex.IsMatch(value,@"(?i)^\[\s*vise\s*\]$");
             if(inVise&&Regex.IsMatch(value,@"(?i)^enable_overlay\s*="))
                 overlay=Regex.IsMatch(value,@"(?i)^enable_overlay\s*=\s*(true|1)$");
         }

@@ -1,0 +1,37 @@
+# Offline checks against extracted VISE Windows release archives.
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)][string]$Bundle,
+    [Parameter(Mandatory)][string]$Sdk
+)
+$ErrorActionPreference='Stop'
+$repo=Split-Path -Parent $PSScriptRoot
+$manifest=Get-Content -Raw -LiteralPath (Join-Path $Bundle 'vise-bundle.json') | ConvertFrom-Json
+if ($manifest.target_build -ne '1.0.2.1' -or $manifest.version -notmatch '^0\.[56]\.\d+$') { throw 'Unexpected VISE bundle.' }
+$profile=Get-Content -Raw -LiteralPath (Join-Path $Bundle 'profiles/1.0.2.1.json') | ConvertFrom-Json
+if ($profile.pe_image_size -ne 184995840 -or $profile.coff_timestamp -ne '0x6AF783D4') {throw 'Wrong game profile.'}
+$map=Join-Path $Bundle 'profiles/natives.1.0.2.1.json'
+$natives=(Get-Content -Raw -LiteralPath $map | ConvertFrom-Json).natives
+$expected=@{
+    'UIEVENTS::EVENTS_UI_PEEK_MESSAGE' = '0x0D8086C86FDC8EFC'
+    'UIEVENTS::_EVENTS_UI_NOTIFY_ARRAY_ADDED_AT' = '0x8B6E7A69382F1CE0'
+    'VEHICLE::GET_MAKE_NAME_FROM_VEHICLE_MODEL' = '0x0ED48AFE8A2DE9E3'
+    'VEHICLE::_GET_VEHICLE_MAKE_TEXT_FROM_MODEL' = '0x9226881282A84EA0'
+    'VEHICLE::_GET_VEHICLE_MODEL_FROM_ITEM' = '0x745232A5EAF4CDBF'
+}
+foreach ($name in $expected.Keys) {
+    $entries=@($natives | Where-Object { $_.name -ceq $name })
+    if ($entries.Count -ne 1 -or $entries[0].hash -ne $expected[$name]) { throw "Native changed or missing - $name" }
+}
+function Get-ApiFields([string]$Path) {
+    $header=Get-Content -LiteralPath $Path -Raw
+    $type=[regex]::Match($header,'(?s)typedef struct vise_host_api_v1\s*\{(.*?)\}\s*vise_host_api_v1;')
+    if (!$type.Success) { throw "Missing VISE host API in $Path" }
+    return (($type.Groups[1].Value -replace '(?s)/\*.*?\*/','') -replace '\s+','')
+}
+$baseline=Get-ApiFields (Join-Path $repo 'source/vise.h')
+$current=Get-ApiFields (Join-Path $Sdk 'include/vise.h')
+if (!$current.StartsWith($baseline,[StringComparison]::Ordinal)) { throw 'VISE host ABI prefix changed.' }
+Write-Output "PASS | VISE $($manifest.version) | game profile, 5 native names and ABI prefix"
+& (Join-Path $Sdk 'bin/vise-mod-test.exe') (Join-Path $repo 'scripts') --tests $PSScriptRoot --lib (Join-Path $Sdk 'scripts/lib') --natives $map
+if ($LASTEXITCODE -ne 0) { throw 'VISE Luau tests failed.' }

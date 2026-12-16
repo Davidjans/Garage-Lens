@@ -3,11 +3,29 @@
 #include <gdiplus.h>
 #include "standouts.h"
 #include "phone.h"
+#include "bridge.h"
 #include <cassert>
 #include <cstdio>
 #include <string>
 using namespace std;
 void checkSelection(){
+ ViseUiDrawBridge bridge{};
+ assert(!hasCanvas(bridge));
+ bridge.create_canvas=[](void*,uint32_t,uint32_t)->uint32_t{return 1;};
+ bridge.update_canvas=[](void*,uint32_t,const uint8_t*,size_t,uint32_t){return 1;};
+ bridge.draw_canvas=[](void*,uint32_t,float,float,float,float,float,float,float,float){return 1;};
+ assert(!hasCanvas(bridge));
+ bridge.destroy_canvas=[](void*,uint32_t){};
+ assert(hasCanvas(bridge));
+ bridge.size=offsetof(ViseUiDrawBridge,destroy_canvas);
+ assert(!hasCanvas(bridge));
+ vise_host_api_v1 host{};
+ host.size=sizeof(host);host.abi_major=1;host.abi_minor=5;
+ assert(vise_host_compatible(&host));
+ host.abi_minor=7;
+ assert(vise_host_compatible(&host));
+ host.size=sizeof(host)-1;
+ assert(!vise_host_compatible(&host));
  GarageList g;
  const char* expected[]={"growler","baller8","elegy","emerus","sultan","gauntlet4","emerus","carbonizzare","thrax","zorrusso","tempesta","penumbraff"};
  auto id=[](string_view s)->uint64_t{for(auto& m:models)if(s==m.id)return m.hash;return 0;};
