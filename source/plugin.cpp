@@ -1,4 +1,4 @@
-// Keep VISE ABI 1.5 as the minimum. The 1.7 host adds fields at the end.
+// Keep VISE ABI 1.5 as the minimum. Detect appended HUD functions at runtime.
 #include <windows.h>
 #include <objidl.h>
 #include <gdiplus.h>
@@ -24,6 +24,7 @@ struct Display {
 };
 struct State {
  vise::Host host; ViseUiDrawBridge ui{};
+ bool publicHud=false, warnedHud=false;
  vise_handle_t tick{},hud{},phoneEvents[6]{};
  Reader reader;
  atomic<uint64_t> frameTime{0},maxGap{0},watchUntil{0};
@@ -127,7 +128,16 @@ void VISE_CALL tick(void* ctx,double dt) noexcept try{
  s.prevL=l;
 }catch(...){}
 void VISE_CALL hud(void* ctx,const vise_draw_api_v1* d) noexcept try{
- auto& s=*(State*)ctx;if(!d||!gameWindow())return;
+ auto& s=*(State*)ctx;if(!d||d->size<offsetof(vise_draw_api_v1,measure_text)||!gameWindow())return;
+ auto& ui=s.ui;
+ if(!s.canvas||s.publicHud){
+   if(publicCanvas(*d,ui))s.publicHud=true;
+   else if(s.publicHud||!hasCanvas(ui)){
+     if(!s.warnedHud)s.host.log(VISE_LOG_WARN,"Garage Lens: missing HUD canvas functions.");
+     s.warnedHud=true;
+     return;
+   }
+ }
  if(s.verbose()){
     auto stamp=GetTickCount64();auto last=s.frameTime.exchange(stamp);
     if(last&&stamp>=last&&stamp<s.watchUntil&&stamp-last>s.maxGap)s.maxGap=stamp-last;
@@ -141,7 +151,6 @@ void VISE_CALL hud(void* ctx,const vise_draw_api_v1* d) noexcept try{
    d->draw_text(d->ctx,W*.5f,H*.095f,vise::view(note),H/900.f,.43f,1.f,.85f,1.f,VISE_TEXT_ALIGN_CENTER);
  }
  if(!s.enabled||!p.active||!s.pulse||now-s.pulse>1250||!p.pixels||p.pixels->empty())return;
- auto& ui=s.ui;
  if(!s.canvas)s.canvas=ui.create_canvas(ui.ctx,CW,CH);
  if(!s.canvas)return;
  if(s.uploaded!=p.revision){
@@ -199,7 +208,7 @@ DWORD WINAPI threadMain(void* arg){
 }
 VISE_PLUGIN_ENTRY(const vise_host_api_v1* host,vise_plugin_info_v1* info) try{
  vise::Host api(host);if(api.check()!=VISE_OK||instance)return VISE_ERR_ABI_MISMATCH;
- if(vise::fill_info(info,"Garage Lens","0.5.1","Garage Lens contributors")!=VISE_OK)return VISE_ERR_INVALID_ARG;
+ if(vise::fill_info(info,"Garage Lens","0.5.2","Garage Lens contributors")!=VISE_OK)return VISE_ERR_INVALID_ARG;
  auto s=make_unique<State>();s->host=api;
  HMODULE self=nullptr;wchar_t file[2048]{};
  if(!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS|GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,(LPCWSTR)&threadMain,&self)||!GetModuleFileNameW(self,file,2048))return VISE_ERR_UNAVAILABLE;
@@ -218,8 +227,11 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1* host,vise_plugin_info_v1* info) try{
  auto dll=GetModuleHandleW(L"vise_core.dll");
  auto bind=dll?(BridgeFn)GetProcAddress(dll,"vise_core_get_ui_bridge"):nullptr;
  if(!bind||!bind(&s->ui,sizeof(s->ui))||!hasCanvas(s->ui)){
-   api.log(VISE_LOG_WARN,"Garage Lens: VISE HUD canvas unavailable. Check the VISE version and overlay setting.");
-   return VISE_ERR_NOT_SUPPORTED;
+   s->ui={};
+   if(host->abi_minor<10){
+     api.log(VISE_LOG_WARN,"Garage Lens: VISE HUD canvas unavailable. Check the VISE version and overlay setting.");
+     return VISE_ERR_NOT_SUPPORTED;
+   }
  }
  if(!s->reader.bind(api))return VISE_ERR_NOT_SUPPORTED;
  if(api.register_tick(tick,s.get(),&s->tick)!=VISE_OK)return VISE_ERR_UNAVAILABLE;
@@ -233,7 +245,7 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1* host,vise_plugin_info_v1* info) try{
  }
  s->worker=CreateThread(nullptr,0,threadMain,s.get(),0,nullptr);
  if(!s->worker){detachPhone(*s);api.unregister_hud(s->hud);api.unregister_tick(s->tick);return VISE_ERR_UNAVAILABLE;}
- instance=s.release();api.log(VISE_LOG_INFO,"Garage Lens 0.5.1 loaded on VISE ABI "+to_string(host->abi_major)+"."+to_string(host->abi_minor));return VISE_OK;
+ instance=s.release();api.log(VISE_LOG_INFO,"Garage Lens 0.5.2 loaded on VISE ABI "+to_string(host->abi_major)+"."+to_string(host->abi_minor));return VISE_OK;
 }catch(...){return VISE_ERR_INTERNAL;}
 VISE_PLUGIN_SHUTDOWN(const vise_host_api_v1*){
  auto* s=instance;if(!s)return;

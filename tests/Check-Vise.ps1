@@ -7,7 +7,9 @@ param(
 $ErrorActionPreference='Stop'
 $repo=Split-Path -Parent $PSScriptRoot
 $manifest=Get-Content -Raw -LiteralPath (Join-Path $Bundle 'vise-bundle.json') | ConvertFrom-Json
-if ($manifest.target_build -ne '1.0.2.1' -or $manifest.version -notmatch '^0\.[56]\.\d+$') { throw 'Unexpected VISE bundle.' }
+if ($manifest.target_build -ne '1.0.2.1' -or $manifest.version -notmatch '^\d+\.\d+\.\d+$' -or
+    [version]$manifest.version -lt [version]'0.5.0' -or $manifest.abi -notmatch '^1\.\d+$' -or
+    $manifest.platform -ne 'windows-x64' -or $manifest.bundled_plugins -notcontains 'plugins/vise-luau.asi') { throw 'Unexpected VISE bundle.' }
 $profile=Get-Content -Raw -LiteralPath (Join-Path $Bundle 'profiles/1.0.2.1.json') | ConvertFrom-Json
 if ($profile.pe_image_size -ne 184995840 -or $profile.coff_timestamp -ne '0x6AF783D4') {throw 'Wrong game profile.'}
 $map=Join-Path $Bundle 'profiles/natives.1.0.2.1.json'
@@ -23,15 +25,20 @@ foreach ($name in $expected.Keys) {
     $entries=@($natives | Where-Object { $_.name -ceq $name })
     if ($entries.Count -ne 1 -or $entries[0].hash -ne $expected[$name]) { throw "Native changed or missing - $name" }
 }
-function Get-ApiFields([string]$Path) {
+function Get-ApiFields([string]$Path, [string]$Api='vise_host_api_v1') {
     $header=Get-Content -LiteralPath $Path -Raw
-    $type=[regex]::Match($header,'(?s)typedef struct vise_host_api_v1\s*\{(.*?)\}\s*vise_host_api_v1;')
+    $type=[regex]::Match($header,"(?s)typedef struct $Api\s*\{(.*?)\}\s*$Api;")
     if (!$type.Success) { throw "Missing VISE host API in $Path" }
     return (($type.Groups[1].Value -replace '(?s)/\*.*?\*/','') -replace '\s+','')
 }
 $baseline=Get-ApiFields (Join-Path $repo 'source/vise.h')
 $current=Get-ApiFields (Join-Path $Sdk 'include/vise.h')
 if (!$current.StartsWith($baseline,[StringComparison]::Ordinal)) { throw 'VISE host ABI prefix changed.' }
-Write-Output "PASS | VISE $($manifest.version) | game profile, 5 native names and ABI prefix"
+$draw=Get-ApiFields (Join-Path $repo 'source/vise.h') 'vise_draw_api_v1'
+$sdkDraw=Get-ApiFields (Join-Path $Sdk 'include/vise.h') 'vise_draw_api_v1'
+if (!$sdkDraw.StartsWith($draw,[StringComparison]::Ordinal) -and !$draw.StartsWith($sdkDraw,[StringComparison]::Ordinal)) {
+    throw 'VISE HUD ABI prefix changed.'
+}
+Write-Output "PASS | VISE $($manifest.version) | game profile, 5 native names, host and HUD ABI prefixes"
 & (Join-Path $Sdk 'bin/vise-mod-test.exe') (Join-Path $repo 'scripts') --tests $PSScriptRoot --lib (Join-Path $Sdk 'scripts/lib') --natives $map
 if ($LASTEXITCODE -ne 0) { throw 'VISE Luau tests failed.' }

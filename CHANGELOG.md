@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.2 beta · 19 December 2026
+
+- Setup checks the latest stable Windows release of VISE and offers installation or an upgrade with confirmation. It verifies release files, preserves settings, backs up replacements and rolls back failed writes.
+- Setup checks the game profile, native map and SDK interfaces. If a compatibility check fails, it can offer the offline-tested 0.9.0 release without downgrading VISE.
+- Garage Lens uses the public VISE HUD canvas API when available and retains support for the earlier bridge.
+- Added Windows runner layouts and fork names. LarpSandwich now targets `bin\larp.exe` when the launcher or package folder is selected.
+- Offline installation tests covered upgrades from 13 official releases between 0.2.0 and 0.8.0 to 0.9.0.
+- Verified 46 selections across two in-game runs on LarpSandwich 0.1.6-beta with VISE 0.9.0. The live test now accepts the same 12 vehicles in any order and accounts for adjacent rows sharing a portrait.
+
 ## 0.5.1 beta · 16 December 2026
 
 ### VISE 0.6.2 compatibility

@@ -1,7 +1,7 @@
--- Garage Lens 0.5.1. VISE 0.5.x / 0.6.x, game profile 1.0.2.1.
+-- Garage Lens. VISE with phone, events and native support, game profile 1.0.2.1.
 -- Only inspect the next message. Never remove, change, or synthesize input.
 local phone = vise.gameui and vise.gameui.phone
-if not (phone and phone.is_open and vise.events and vise.events.emit and vise.native and vise.native.call and buffer) then
+if not (phone and phone.is_open and vise.events and vise.events.emit and vise.native and vise.native.call and vise.on_tick and buffer) then
     vise.log("Garage Lens: missing VISE phone, event or native support. Check the Luau plugin.")
     return
 end

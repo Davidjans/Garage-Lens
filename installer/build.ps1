@@ -37,7 +37,7 @@ foreach($color in '#50E5D3','#C78FE0','#FF6193'){
 $ico=[Drawing.Icon]::FromHandle($im.GetHicon())
 $out=[IO.File]::Create("$pwd/build/logo.ico");$ico.Save($out);$out.Dispose();$ico.Dispose();$g.Dispose();$im.Dispose()
 $cs="$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-$options = '/nologo /codepage:65001 /optimize+ /platform:x64 /win32icon:build\logo.ico /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /resource:build\GarageLens.zip,GarageLens.zip /resource:plugins\GarageLens\portraits\italirsx.png,car installer\Vise.cs installer\Engine.cs installer\Window.cs' -split ' '
+$options = '/nologo /codepage:65001 /optimize+ /platform:x64 /win32icon:build\logo.ico /r:System.Web.Extensions.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /resource:source\vise.h,vise.h /resource:build\GarageLens.zip,GarageLens.zip /resource:plugins\GarageLens\portraits\italirsx.png,car installer\Release.cs installer\Vise.cs installer\Engine.cs installer\Window.cs' -split ' '
 & $cs /target:winexe /out:build\Garage-Lens-Setup.exe @options
 if ($LASTEXITCODE){throw 'Launcher build failed'}
 if ($Test) {

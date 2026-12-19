@@ -62,3 +62,17 @@ inline bool hasCanvas(const ViseUiDrawBridge& ui) noexcept {
     return ui.size >= offsetof(ViseUiDrawBridge, destroy_canvas) + sizeof(ui.destroy_canvas)
         && ui.create_canvas && ui.update_canvas && ui.draw_canvas && ui.destroy_canvas;
 }
+
+// ABI 1.10 appends these functions to the HUD callback. Never read the
+// extension on older hosts, even when compiled with a newer draw declaration.
+inline bool publicCanvas(const vise_draw_api_v1& draw, ViseUiDrawBridge& ui) noexcept {
+    if (draw.size < offsetof(vise_draw_api_v1, destroy_canvas) + sizeof(draw.destroy_canvas)
+        || !draw.create_canvas || !draw.update_canvas || !draw.draw_canvas || !draw.destroy_canvas)
+        return false;
+    ui.ctx = draw.ctx;
+    ui.create_canvas = draw.create_canvas;
+    ui.update_canvas = draw.update_canvas;
+    ui.draw_canvas = draw.draw_canvas;
+    ui.destroy_canvas = draw.destroy_canvas;
+    return true;
+}

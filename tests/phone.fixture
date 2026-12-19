@@ -1,4 +1,5 @@
--- Game integration test for the verified VODKA fixture.
+-- Game integration test for the 12-vehicle VODKA / LARP fixture.
+local walkFirst=true
 -- Only confirms the known Scooter Bros tile. Never selects a vehicle.
 local phone=vise.gameui.phone
 local log=function(s) vise.log("GLQA "..s) end
@@ -58,8 +59,10 @@ vise.on_tick(function(dt)
     if stage=="ready" then
         if open then stop("start with the phone closed") return end
         stage="walk"
-        tap("INPUT_MOVE_UD",1.8)
-        untilTime=t+0.55
+        if walkFirst then
+            tap("INPUT_MOVE_UD",1.8)
+            untilTime=t+0.55
+        end
     elseif stage=="walk" then
         if open then stop("phone already open") return end
         vise.events.emit("GLNative:test",1)

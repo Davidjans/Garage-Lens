@@ -152,6 +152,66 @@ typedef struct vise_draw_api_v1 {
         float font_scale,
         float *out_width,
         float *out_height);
+
+    /* ABI 1.8: text in the overlay's default typeface at size_px pixels and a
+     * VISE_TEXT_WEIGHT_*, from glyphs rasterised at (or within an eighth of) that
+     * size. A weight is rasterised the first time it is asked for and shows from
+     * the next frame; until then the text is drawn regular. A size that is not
+     * finite and positive draws nothing and measures 0. Present when
+     * size >= offsetof(vise_draw_api_v1, measure_text_px) + sizeof(void *). */
+    void (VISE_CALL *draw_text_px)(
+        void *ctx,
+        float x, float y,
+        vise_str_view_t text,
+        float size_px,
+        int32_t weight,
+        float r, float g, float b, float a,
+        int32_t align);
+
+    void (VISE_CALL *measure_text_px)(
+        void *ctx,
+        vise_str_view_t text,
+        float size_px,
+        int32_t weight,
+        float *out_width,
+        float *out_height);
+
+    /* ABI 1.10: hardware linear gradient rect, clip rect stack, and RGBA
+     * canvas/sprite helpers backed by the DX12 ImGui overlay. Present when
+     * size >= offsetof(vise_draw_api_v1, destroy_canvas) + sizeof(void *). */
+    void (VISE_CALL *draw_rect_gradient)(
+        void *ctx,
+        float x, float y, float w, float h,
+        float r0, float g0, float b0, float a0,
+        float r1, float g1, float b1, float a1,
+        int32_t direction);
+
+    void (VISE_CALL *push_clip_rect)(
+        void *ctx,
+        float x, float y, float w, float h);
+
+    void (VISE_CALL *pop_clip_rect)(
+        void *ctx);
+
+    uint32_t (VISE_CALL *create_canvas)(
+        void *ctx,
+        uint32_t width, uint32_t height);
+
+    int32_t (VISE_CALL *update_canvas)(
+        void *ctx,
+        uint32_t canvas_id,
+        const uint8_t *rgba, size_t byte_len,
+        uint32_t stride_bytes);
+
+    int32_t (VISE_CALL *draw_canvas)(
+        void *ctx,
+        uint32_t canvas_id,
+        float x, float y, float w, float h,
+        float r, float g, float b, float a);
+
+    void (VISE_CALL *destroy_canvas)(
+        void *ctx,
+        uint32_t canvas_id);
 } vise_draw_api_v1;
 
 /* Per-frame 2D overlay / HUD draw callback invoked on the overlay render thread

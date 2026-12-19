@@ -17,6 +17,8 @@ internal class Launcher:Form{
     readonly ProgressBar bar=new ProgressBar();
     Image hero=Image.FromStream(Setup.Resource("car"));
     bool busy,canInstallVise;
+    string current="";
+    Setup.Release latest;
     internal Func<string,string> DisplayPath=p=>p;
     string Folder{get{return paths.SelectedItem as string??"";}}
     void Place(Control c,int x,int y,int w,int h,float size,bool bold,Color color){
@@ -75,7 +77,7 @@ internal class Launcher:Form{
         Place(model,36,351,745,25,16,true,mint);
         Place(status,36,377,745,52,14,false,sub);
         bar.Bounds=new Rectangle(36,432,745,5);bar.Visible=false;Controls.Add(bar);
-        Btn(framework,36,466,161,46,panel,mint,Framework);
+        Btn(framework,36,466,223,46,panel,mint,Framework);
         Btn(remove,400,466,155,46,panel,ink,()=>Run(true));
         Btn(install,565,466,217,46,mint,BackColor,()=>Run(false));
         Place(notice,36,527,747,49,13,false,sub);
@@ -96,13 +98,13 @@ internal class Launcher:Form{
     void SetBusy(bool on){busy=on;foreach(var c in new Control[]{paths,install,browse,remove,scan,framework})c.Enabled=!on;bar.Visible=on;bar.Value=0;}
     void RefreshState(){
         var root=Folder;install.Enabled=remove.Enabled=false;
-        canInstallVise=false;framework.Text="VISE guide  ↗";framework.BackColor=panel;framework.ForeColor=mint;
+        current="";canInstallVise=false;framework.Text="VISE guide  ↗";framework.BackColor=panel;framework.ForeColor=mint;
         install.Text="Install";
         model.ForeColor=mint;model.Text="Waiting for a folder";
-        status.Text="Requires VISE 0.5.x or 0.6.x with Luau and the HUD enabled.";
+        status.Text="Requires VISE with Luau, HUD and game profile 1.0.2.1.";
         if(root=="")return;
         try{
-            string exe=Setup.Executable(root);
+            string exe=Setup.BuildLabel(root);
             bool exists=Setup.Installed(root);
             model.Text=(exe??"—")+"     /     "+(exists?"Garage Lens detected":"New installation");
             string hostVersion;
@@ -114,8 +116,18 @@ internal class Launcher:Form{
                 string blocker=Setup.ViseBlock(root);
                 if(blocker==null){
                     canInstallVise=true;framework.Text="Install VISE";framework.BackColor=mint;framework.ForeColor=BackColor;
-                    status.Text="VISE is missing. Install VISE "+Setup.ViseVersion+" first, then choose Install Garage Lens.";
+                    status.Text="VISE is missing. Install the latest stable Windows bundle first, then choose Install Garage Lens.";
                 }else status.Text=msg+"   "+blocker;
+            }
+            if((msg==null||msg==Setup.UpgradeNeeded)&&Setup.CanUpgrade(root,hostVersion)){
+                current=hostVersion;
+                canInstallVise=true;
+                framework.Text=msg==null?"Check VISE updates":"Update VISE";
+                if(latest!=null){
+                    bool newer=new Version(latest.Number)>new Version(current);
+                    framework.Text=newer?"Update VISE to "+latest.Number:"Check VISE updates";
+                    status.Text="VISE "+current+" with Luau   •   "+(newer?"VISE "+latest.Number+" available. Settings will be preserved.":"Up to date.");
+                }
             }
             install.Enabled=msg==null;
             remove.Enabled=exists&&Setup.Check(root,true)==null;
@@ -128,7 +140,12 @@ internal class Launcher:Form{
     }
     async void Scan(){
         string old=Folder;SetBusy(true);model.Text="Scanning…";
-        try{var list=await Task.Run(()=>Setup.Discover());if(old!=""&&Directory.Exists(old)&&!list.Contains(old))list.Add(old);SetBusy(false);ShowList(list,old);}
+        try{var list=await Task.Run(()=>Setup.Discover());if(old!=""&&Directory.Exists(old)&&!list.Contains(old))list.Add(old);SetBusy(false);ShowList(list,old);
+            try{
+                latest=await Task.Run(()=>Setup.Lookup());
+                if(!busy&&!IsDisposed&&Folder!=""&&current!="")RefreshState();
+            }catch{ /* Keep offline installation and the manual retry available. */ }
+        }
         catch(Exception e){SetBusy(false);RefreshState();status.Text=e.Message;}
     }
     void Pick(string path){
@@ -145,14 +162,43 @@ internal class Launcher:Form{
             return;
         }
         var root=Folder;
-        string prompt="Download VISE "+Setup.ViseVersion+" from github.com/letilav0/VISE (6.05 MB) and install it here?\n\n"+root+
-            "\n\nThis installs the core, xinput1_4.dll, Luau, profiles and licenses with the HUD enabled. VISE can load other plugins in this folder. Only continue if you trust them. Uninstalling Garage Lens leaves VISE in place.";
-        if(MessageBox.Show(this,prompt,"Install VISE",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
-        SetBusy(true);model.Text="Downloading and verifying VISE "+Setup.ViseVersion+"…";status.Text=root;
+        var from=current;
+        SetBusy(true);model.Text="Checking the latest stable VISE release…";status.Text=root;
         try{
+            var release=await Task.Run(()=>Setup.Lookup());
+            latest=release;
+            bool update=from!="";
+            if(update&&new Version(from)>=new Version(release.Number)){
+                SetBusy(false);RefreshState();return;
+            }
+            string action=update?"Update VISE "+from+" to ":"Install VISE ";
+            string prompt=action+release.Number+" in this folder?\n\n"+root+
+                "\n\nOfficial Windows bundle from github.com/letilav0/VISE ("+(release.Size/1000000.0).ToString("F1")+" MB). "+
+                (release.Number!=Setup.Baseline.Number?"Setup also checks the matching SDK header. ":"")+
+                (update?"Setup also downloads the previous bundle to verify existing files. It backs up replaced files and keeps your settings.":
+                "Installs the core, XInput proxy, Luau, profiles and licenses. VISE can load other plugins in this folder. Continue only if you trust them.")+
+                "\n\nSetup verifies SHA-256 and the game profile. In-game compatibility is not guaranteed. Uninstalling Garage Lens leaves VISE in place.";
+            if(MessageBox.Show(this,prompt,"Garage Lens  /  VISE",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes){
+                SetBusy(false);RefreshState();return;
+            }
+            model.Text="Downloading and verifying VISE "+release.Number+"…";
             Action<int> report=n=>BeginInvoke(new Action(()=>bar.Value=n));
-            await Task.Run(()=>Setup.InstallVise(root,Setup.Fetch(report),report));
-            SetBusy(false);RefreshState();if(install.Enabled)status.Text="VISE installed. Choose Install Garage Lens to finish.";
+            Action<Setup.Release> installHost=r=>Setup.InstallVise(root,r,Setup.Fetch(r,n=>report(n*(update?50:75)/100)),from,report);
+            bool retry=false;
+            try{await Task.Run(()=>installHost(release));}
+            catch(Setup.UnsupportedHost e){
+                if(!Setup.OfferBaseline(from,release.Number))throw;
+                string fallback=e.Message+"\n\nNo files changed. Download and install VISE "+Setup.Baseline.Number+
+                    " from GitHub instead? This version passed offline checks.\n\n"+root;
+                if(MessageBox.Show(this,fallback,"VISE compatibility",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,
+                    MessageBoxDefaultButton.Button2)!=DialogResult.Yes){SetBusy(false);RefreshState();return;}
+                release=Setup.Baseline;
+                model.Text="Verifying VISE "+release.Number+"…";
+                retry=true;
+            }
+            if(retry)await Task.Run(()=>installHost(release));
+            SetBusy(false);RefreshState();
+            if(install.Enabled)status.Text="VISE "+release.Number+" ready. Choose "+install.Text+" to finish.";
         }catch(Exception ex){SetBusy(false);RefreshState();status.Text=ex.Message;model.ForeColor=pink;
             MessageBox.Show(this,ex.Message+"\n\nOfficial download\n"+Setup.ViseUrl, "VISE installation stopped", MessageBoxButtons.OK,MessageBoxIcon.Warning);}
     }

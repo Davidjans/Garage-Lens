@@ -1,19 +1,21 @@
-Garage Lens 0.5.1 beta | Updated for VISE 0.6.2
+Garage Lens 0.5.2 beta
 Vehicle previews for Scooter Bros in GTA VI
 
 Windows 10 or 11 x64, .NET Framework 4.8 for setup. Single player only.
-Game profile 1.0.2.1 with VISE 0.5.x or 0.6.x, Luau and the HUD enabled.
-Tested in-game on VODKA 0.7.6 with VISE 0.6.2. The VISE 0.6.0 Windows
-bundle and SDK passed offline checks.
-Other runners are unverified. The mod checks the game image and handlers.
+Game profile 1.0.2.1 with VISE 0.5.0 or newer, Luau and the HUD enabled.
+Tested in-game on LarpSandwich 0.1.6-beta with VISE 0.9.0.
+Garage Lens 0.5.1 was tested in-game on VODKA 0.7.6 with VISE 0.6.2.
+The mod checks the game image and handlers.
 
 Windows setup
 1. Close the game. Run Garage-Lens-Setup.exe.
 2. Select the folder containing your runner executable, such as vodka.exe.
-3. If offered, choose Install VISE. Confirm the download from the official
-   VISE 0.6.2 GitHub release. Setup verifies its SHA-256 before installation.
-   Setup leaves an existing VISE installation untouched. To upgrade VISE,
-   use https://github.com/letilav0/VISE/releases/tag/v0.6.2 separately.
+   For LarpSandwich, check that the target is bin beside larp.exe.
+3. Choose Install VISE or Check VISE updates. Confirm the version and folder.
+   Setup downloads the official stable Windows bundle, verifies SHA-256
+   and checks compatibility. Upgrades preserve vise.ini and back up changes.
+   For incompatible releases, setup may offer VISE 0.9.0 without downgrading.
+   Use the official VISE installer for partial or modified installations.
 4. Choose Install Garage Lens or Update / repair. Launch the game, open
    Scooter Bros and highlight a car or bike. Ctrl+Shift+L toggles the HUD.
 
@@ -24,7 +26,7 @@ Close the game and back up any previous mod.
 Merge plugins and scripts from the extracted ZIP into the runner folder.
 Keep your existing plugins\GarageLens\GarageLens.ini when upgrading.
 Always replace the ASI and the Luau script together. The ZIP is complete.
-https://github.com/GreyTheImp/Garage-Lens/releases/tag/v0.5.1
+Published releases: https://github.com/GreyTheImp/Garage-Lens/releases
 
 To adjust the preview, edit LeftPercent, TopPercent and WidthPercent under
 [Preview] in GarageLens.ini and restart the game. Setup keeps your INI and
@@ -101,15 +103,18 @@ including standard and special cars sharing a model. It also tests invalid
 data, missing titles, reordered rows and a 10,000-list replay. Exit code
 zero means PASS. It never launches the game or modifies a save.
 
-Optional live integration test for the original 12-car VODKA save only
+Optional live integration test for the 12-car reference garage
 Load that save in free roam on foot with the phone closed and space to walk. Enable the HUD
 and VISE Luau script watching. Leave controls idle. From this folder run
 powershell.exe -NoProfile -File .\tests\Run-LiveTest.ps1 -GameDir "C:\Games\vodka"
+For LarpSandwich use -GameDir "C:\Games\LarpSandwich\bin". Add -NoWalk
+to skip the initial step when repeating the test.
 Return to the game within six seconds. The test walks forward for 0.55 s,
 opens the phone and retries the phone input once if needed. It then
 confirms the known Scooter Bros tile once, scrolls down and back and exits. The test
-never confirms a vehicle. It expects the original 12 rows in order, including
-the automatically detected Venturas. An altered garage may fail this fixture.
+never confirms a vehicle. It expects the same 12 vehicles in any order,
+including the Venturas and two Emerus entries. Consecutive identical
+portraits produce one logged HUD revision. Other garages may fail this test.
 A stopped test may leave the phone open. The launcher removes its temporary
 Luau file on exit. No test input runs during normal play.
 
@@ -157,7 +162,7 @@ Individual links and digests are in images.tsv.
 Special vehicle names and corresponding models from GTA VI Explorer
 https://six.mics.dev/vehicle-mods
 VISE SDK, bridge declarations and vehicle identifiers by letilav0 and
-contributors, MIT. https://github.com/letilav0/VISE/tree/v0.5.0
+contributors, MIT. https://github.com/letilav0/VISE/tree/v0.9.0
 Reference screens for offline testing, not included
 https://allthings.how/gta-6-scooter-bros-app/
 Independent community project. GTA VI belongs to Rockstar Games.
