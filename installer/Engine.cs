@@ -12,83 +12,17 @@ using System.Security.Cryptography;
 
 [assembly: AssemblyTitle("Garage Lens Setup")]
 [assembly: AssemblyProduct("Garage Lens")]
-[assembly: AssemblyVersion("0.5.2.0")]
-[assembly: AssemblyFileVersion("0.5.2.0")]
-[assembly: AssemblyInformationalVersion("0.5.2 beta")]
+[assembly: AssemblyVersion("0.6.0.0")]
+[assembly: AssemblyFileVersion("0.6.0.0")]
+[assembly: AssemblyInformationalVersion("0.6.0 beta")]
 
 internal static partial class Setup {
-    internal const string Version="0.5.2";
+    internal const string Version="0.6.0";
     internal const string ViseUrl="https://github.com/letilav0/VISE/releases/latest";
     internal const string MissingVise="VISE is incomplete or missing • ";
     internal const string UpgradeNeeded="Update VISE before installing Garage Lens. Version 0.5.0 or later is required.";
-    static readonly string[] Layouts={"","bin","engine","runtime","runtime/bin","target/release","target/diag","target/debug",
-        "target/fast","target/dist","larp/bin","vodka/bin","minixs/bin","dilih/bin","jaxe/bin","sousa/bin","vesper","larp","vodka",
-        "LarpSandwich/bin","aura/engine","build/bin","dist/bin","release","runner","runner/bin","x64/Release"};
-    // Runner families in the VISE Windows installer, plus community fork names.
-    static readonly Regex Runner=new Regex(@"^(?:(?:larp|cnf-larp|vodka|gimzzy|gimmzy|scarlett|thanos|kittygasm|dilih|jaxe|sousa|mini(?:xs|vi)|darner|(?:re|n)?victory|oceandrive|vesper|flint-vi|pengvin|aura)[\w. -]*|"+
-        @"foxhound|bandaid|nerr|harp|darp|kestrel(?:-next)?|vibox|ghostx|quicksilvervi|viking|legend|vice(?:-tay)?|xmem(?:-win)?|ditto|"+
-        @"clancy|ctavi|darlinglucia|fatality|justcity|kovak|leila|leonida|palmline|ravana|revive-runtime|sixmoon|vivid|xcl|whiskey|"+
-        @"somerandomgame|delusionfix|wieszjak|yotikz|leonidalarpcity|vikit|vcrr|golden[ -]?hour|project[ -]?h4nn4h|jhx|j-?box|sas[ -]?larp|rodrion[ -]?vi|operation-native-larp|ryuki|cnf-inevitable)\.exe$",
-        RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
-    static readonly Regex Ignore=new Regex(@"launcher|setup|installer|stock|unins|updat|crash|reporter|helper|config|server|^LarpSandwich\.exe$|^larp-frontier\.exe$",
-        RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
     const string Asi="plugins/GarageLens.asi",Dir="plugins/GarageLens/",Script="scripts/GarageLens.luau";
     static bool Setting(string n){return n==Dir+"GarageLens.ini";}
-    static string[] Candidates(string root){
-        if(!Directory.Exists(root))return new string[0];
-        var files=Directory.EnumerateFiles(root,"*.exe").Select(Path.GetFileName)
-            .Where(n=>!Ignore.IsMatch(n)).OrderBy(n=>n.Length).ToArray();
-        var known=files.Where(n=>Runner.IsMatch(n)).ToArray();
-        if(known.Length>0)return known;
-        // Renamed single-executable forks need two runner markers. Never infer
-        // a runner from a game data directory or an arbitrary bin folder.
-        if(files.Length==1&&!Regex.IsMatch(files[0],@"^(game_|gta|kelvaroq)",RegexOptions.IgnoreCase)
-           &&File.Exists(Path.Combine(root,"SDL3.dll"))
-           &&(Directory.Exists(Path.Combine(root,"shader-replace"))||File.Exists(Path.Combine(root,"shader_tune_table.json"))))
-            return files;
-        return new string[0];
-    }
-    internal static string Executable(string root){return Candidates(root).FirstOrDefault();}
-    internal static string BuildLabel(string root){
-        var exe=Executable(root);
-        var dir=new DirectoryInfo(root);
-        if(dir.Name.Equals("bin",StringComparison.OrdinalIgnoreCase)&&dir.Parent!=null&&
-           File.Exists(Path.Combine(dir.Parent.FullName,"LarpSandwich.exe"))){
-            string file=Path.Combine(dir.Parent.FullName,"BUILD.txt");
-            var line=File.Exists(file)?File.ReadLines(file).FirstOrDefault():"";
-            var match=Regex.Match(line??"",@"^LarpSandwich v[\d.]+(?:-[\w.]+)?");
-            return (match.Success?match.Value:"LarpSandwich")+"  /  "+exe;
-        }
-        return exe;
-    }
-    internal static List<string> Find(string path,bool children){
-        var result=new List<string>();
-        if(String.IsNullOrWhiteSpace(path))return result;
-        path=Path.GetFullPath(path.Trim().Trim('"'));
-        if(File.Exists(path))path=Path.GetDirectoryName(path);
-        if(!Directory.Exists(path))return result;
-        var dirs=new List<string>{path};
-        if(children)try{dirs.AddRange(Directory.EnumerateDirectories(path).Take(100));}catch(IOException){}catch(UnauthorizedAccessException){}
-        foreach(var d in dirs)foreach(var sub in Layouts){
-            var p=Path.GetFullPath(Path.Combine(d,sub)).TrimEnd('\\');
-            try {
-                if(p.Length>2&&Directory.Exists(p)&&!result.Contains(p,StringComparer.OrdinalIgnoreCase)&&Executable(p)!=null)result.Add(p);
-            }catch(IOException){}catch(UnauthorizedAccessException){}
-        }
-        return result;
-    }
-    internal static List<string> Discover(){
-        string local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        var found=new List<string>();
-        foreach(var d in new[]{AppDomain.CurrentDomain.BaseDirectory,Environment.CurrentDirectory,
-            Path.Combine(local,"AmericasLauncher","sources"),Path.Combine(local,"Ignition","runners"),
-            Path.Combine(local,"VIctoryBogdy","launcher"),Path.Combine(local,"XSEmu","runners"),
-            Path.Combine(local,"VILauncher","runners"),Path.Combine(local,"ViceLauncher","runners"),Path.Combine(local,"LarpLauncher","runners")})
-            found.AddRange(Find(d,d.StartsWith(local+"\\",StringComparison.OrdinalIgnoreCase)));
-        foreach(var drive in DriveInfo.GetDrives().Where(d=>d.DriveType==DriveType.Fixed&&d.IsReady))
-            found.AddRange(Find(Path.Combine(drive.RootDirectory.FullName,"Games"),true));
-        return found.Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(p=>p).ToList();
-    }
     internal static bool Installed(string root){return File.Exists(Path.Combine(root,Asi));}
     internal static string Check(string root,bool uninstall){
         string ignored;
@@ -144,7 +78,7 @@ internal static partial class Setup {
         using(var zip=new ZipArchive(Resource("GarageLens.zip"),ZipArchiveMode.Read)){
             var entries=zip.Entries.Where(e=>e.Name!="").OrderBy(e=>e.FullName==Asi?1:0).ToArray();
             var names=new HashSet<string>(entries.Select(e=>e.FullName),StringComparer.OrdinalIgnoreCase);
-            if(entries.Length!=215||names.Count!=entries.Length||!names.Contains(Asi)||!names.Contains(Script)||
+            if(entries.Length!=216||!names.Contains(Dir+"badges.png")||names.Count!=entries.Length||!names.Contains(Asi)||!names.Contains(Script)||
                !names.Contains(Dir+"GarageLens.ini")||!names.Contains(Dir+"NOTICE.txt")||!names.Contains(Dir+"studio.png")||!names.Contains(Dir+"Standouts.html")||
                names.Count(n=>n.StartsWith(Dir+"portraits/",StringComparison.Ordinal)&&n.EndsWith(".png",StringComparison.Ordinal))!=194||
                !Enumerable.Range(0,15).All(i=>names.Contains(Dir+"standouts/atlas"+i.ToString("00")+".png")))

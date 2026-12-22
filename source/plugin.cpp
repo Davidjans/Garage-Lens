@@ -208,7 +208,7 @@ DWORD WINAPI threadMain(void* arg){
 }
 VISE_PLUGIN_ENTRY(const vise_host_api_v1* host,vise_plugin_info_v1* info) try{
  vise::Host api(host);if(api.check()!=VISE_OK||instance)return VISE_ERR_ABI_MISMATCH;
- if(vise::fill_info(info,"Garage Lens","0.5.2","Garage Lens contributors")!=VISE_OK)return VISE_ERR_INVALID_ARG;
+ if(vise::fill_info(info,"Garage Lens","0.6.0","Garage Lens contributors")!=VISE_OK)return VISE_ERR_INVALID_ARG;
  auto s=make_unique<State>();s->host=api;
  HMODULE self=nullptr;wchar_t file[2048]{};
  if(!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS|GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,(LPCWSTR)&threadMain,&self)||!GetModuleFileNameW(self,file,2048))return VISE_ERR_UNAVAILABLE;
@@ -245,7 +245,7 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1* host,vise_plugin_info_v1* info) try{
  }
  s->worker=CreateThread(nullptr,0,threadMain,s.get(),0,nullptr);
  if(!s->worker){detachPhone(*s);api.unregister_hud(s->hud);api.unregister_tick(s->tick);return VISE_ERR_UNAVAILABLE;}
- instance=s.release();api.log(VISE_LOG_INFO,"Garage Lens 0.5.2 loaded on VISE ABI "+to_string(host->abi_major)+"."+to_string(host->abi_minor));return VISE_OK;
+ instance=s.release();api.log(VISE_LOG_INFO,"Garage Lens 0.6.0 loaded on VISE ABI "+to_string(host->abi_major)+"."+to_string(host->abi_minor));return VISE_OK;
 }catch(...){return VISE_ERR_INTERNAL;}
 VISE_PLUGIN_SHUTDOWN(const vise_host_api_v1*){
  auto* s=instance;if(!s)return;

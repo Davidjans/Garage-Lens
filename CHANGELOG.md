@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.0 beta · 22 December 2026
+
+- Refreshed all 193 standard portraits and 220 special editions with a neutral studio backdrop, softer lighting and a matte floor.
+- Added the Signature HUD with 37 manufacturer emblems across 387 previews. Another 25 cards show manufacturer names without an emblem. The Voyager trailer keeps its model name only.
+- Added model years on 175 cards, including 102 inherited from the base vehicle. Corrected the manufacturer labels on the Sludge Wraith Injection and Axanthic Transgressor.
+- Updated the offline gallery and Windows setup. Setup checks the latest stable VISE and can offer the tested 0.9.7 Windows bundle if a future version fails compatibility checks.
+- Featured the Pegassi Vitello in setup. Expanded Windows port discovery to cover more launcher libraries, custom paths and nested runtimes, including KXR, Darp, GhostX and sludgemu. Packages with several runtimes now prompt you to choose the active folder.
+- Added offline HUD rendering tests at four resolutions. Verified simulated selection, the 0.9.7 SDK and Luau host, clean installation and VISE upgrades from 0.5.0 and 0.9.1. In-game verification is pending.
+- If setup fails, install the manual ZIP yourself or ask an AI assistant with local file access to install it for you. Keep your existing `GarageLens.ini` and update both `plugins` and `scripts`.
+
 ## 0.5.2 beta · 19 December 2026
 
 - Setup checks the latest stable Windows release of VISE and offers installation or an upgrade with confirmation. It verifies release files, preserves settings, backs up replacements and rolls back failed writes.

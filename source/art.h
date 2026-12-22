@@ -13,14 +13,6 @@ static void savePng(Bitmap* b,fs::path file){
  const CLSID png={0x557cf406,0x1a04,0x11d3,{0x9a,0x73,0,0,0xf8,0x1e,0xf3,0x2e}};
  if(b->Save(file.c_str(),&png)!=Ok)throw runtime_error("PNG write failed");
 }
-static void lettering(Graphics& g,wstring s,int x,int y,int maxW,int px,DWORD col){
- FontFamily ff(L"Segoe UI");SolidBrush ink(col);StringFormat fmt(StringFormat::GenericTypographic());
- for(int sz=px;sz>11;sz--){
-   Font font(&ff,float(sz),FontStyleBold,UnitPixel);RectF r;
-   g.MeasureString(s.c_str(),-1,&font,PointF(0,0),&fmt,&r);
-   if(r.Width<=maxW||sz==12){g.DrawString(s.c_str(),-1,&font,PointF(float(x),float(y+(px-sz)/2)),&fmt,&ink);break;}
- }
-}
 static Photo loadImage(fs::path folder,string id){
  auto file=folder/(id+".png");
  auto raw=make_shared<Bitmap>(file.c_str());
@@ -43,19 +35,11 @@ static Rect visibleBounds(Bitmap* p){
 // The stage is decoded once per preview worker. Images from the catalog
 // are read-only and the camera direction comes from the original render.
 static constexpr int StageH=322;
-static Photo loadStudio(const fs::path& root){
- auto plate=loadImage(root,"studio");
- if(!plate)return {};
- auto surface=bitmap(CW,StageH);
- Graphics g(surface.get());
- g.Clear(0xff08090d);
- g.SetInterpolationMode(InterpolationModeHighQualityBicubic);
- int w=int(plate->GetWidth()),h=int(plate->GetHeight());
- // Raise the horizon for the elevated camera in the preview renders.
- int split=h*717/1000;
- g.DrawImage(plate.get(),Rect(-1,-1,CW+2,151),0,115,w,split-115,UnitPixel);
- g.DrawImage(plate.get(),Rect(-1,149,CW+2,StageH-148),0,split-2,w,h-split+2,UnitPixel);
- return surface;
+struct Studio {Photo background,badges;};
+static Studio loadStudio(const fs::path& root){
+ auto sheet=loadImage(root,"badges");
+ if(sheet&&(sheet->GetWidth()!=1944||sheet->GetHeight()!=1152))sheet.reset();
+ return {loadImage(root,"studio"),sheet};
 }
 static float sat(float f){return clamp(f,0.f,1.f);}
 static int channel(float f){return int(clamp(f+.5f,0.f,255.f));}
@@ -132,62 +116,15 @@ static void showroom(Graphics& g,const Photo& pic,const Photo& studio){
    g.DrawImage(shadow.get(),0,0,CW,StageH);
  }
  g.DrawImage(vehicle.get(),x,y,w,h);
- LinearGradientBrush fade(Point(0,296),Point(0,StageH),Color(0x0008090d),Color(0xff08090d));
- g.FillRectangle(&fade,0,296,CW,StageH-296);
 }
 
-
-
-
-// A studio portrait already includes its own lighting, shadows and floor.
-static Photo card(const Car& car,const Photo& pic,const Photo& studio,bool portrait=false){
- auto b=bitmap(CW,CH);Graphics g(b.get());g.SetSmoothingMode(SmoothingModeAntiAlias);
- g.SetTextRenderingHint(TextRenderingHintAntiAliasGridFit);g.SetInterpolationMode(InterpolationModeHighQualityBicubic);
- GraphicsPath panel;
- for(auto pt:{Point(1,1),Point(CW-53,1),Point(CW-53,CH-53),Point(1,CH-53)}){
-   int angle=pt.Y>1?(pt.X>1?0:90):(pt.X>1?270:180);panel.AddArc(pt.X,pt.Y,52,52,angle,90);}
- panel.CloseFigure();g.Clear(0);g.SetClip(&panel);
- SolidBrush base(0xff08090d);g.FillRectangle(&base,0,0,CW,CH);
- if(portrait){
-   int w=int(pic->GetWidth()),h=int(pic->GetHeight());
-   g.SetPixelOffsetMode(PixelOffsetModeHalf);
-   // Preserve aspect ratio for tall vehicles. Mirror a thin band of
-   // background at each side to keep the roof and tires in the frame.
-   ImageAttributes attr;
-   attr.SetWrapMode(WrapModeTileFlipXY);
-   int side=max(0,(CW*h/StageH-w)/2);
-   g.DrawImage(pic.get(),Rect(0,0,CW,StageH),-side,0,w+2*side,h,UnitPixel,&attr);
-   g.SetPixelOffsetMode(PixelOffsetModeDefault);
-   LinearGradientBrush fade(Point(0,287),Point(0,323),Color(0x0008090d),Color(0xff08090d));
-   g.FillRectangle(&fade,0,287,CW,36);
- }else if(string_view(car.id)=="elegyventuras" && pic->GetWidth()*9==pic->GetHeight()*16){
-   g.DrawImage(pic.get(),Rect(0,0,CW,321),0,43,960,428,UnitPixel);
-   LinearGradientBrush fade(Point(0,282),Point(0,322),Color(0x0008090d),Color(0xff08090d));
-   g.FillRectangle(&fade,0,282,CW,40);
- }else{
-   showroom(g,pic,studio);
- }
- string name=car.name,full=car.full;
- if(full.size()>4&&full[0]==39)full.erase(0,4);
- string make=full.substr(0,full.find(' '));
- if(full==name||full.find(' ')==string::npos||name.starts_with(make+" "))make="Garage Lens";
- for(char& c:make)c=(char)toupper((unsigned char)c);
- wstring spaced;for(char c:make){spaced+=c;spaced+=L'\x2009';}
- lettering(g,spaced,31,331,505,20,0xff63e7dc);
- lettering(g,wstring(name.begin(),name.end()),29,353,563,47,0xfffafbff);
- for(int k=0;k<3;k++){
-   SolidBrush stripe(k==0?0xff54e4de:k==1?0xffbc88da:0xffff548e);
-   int x=602+24*k;Point points[]={{x,395},{x+17,361},{x+33,361},{x+16,395}};g.FillPolygon(&stripe,points,4);
- }
- g.ResetClip();Pen outline(0x59c8badd,1.8f);g.DrawPath(&outline,&panel);
- return b;
-}
+#include "signature.h"
 
 // Load just the current selection on the preview worker. If a portrait is
 // absent, malformed or unsupported, switch to the local catalog instead.
-static Photo vehicleCard(const Car& car,const fs::path& images,const Photo& studio,bool prefer=true,bool* used=nullptr){
+static Photo vehicleCard(const Car& car,const fs::path& images,const Studio& studio,bool prefer=true,bool* used=nullptr){
  if(used)*used=false;
- // Decode sheets only on the image worker. Use the stock frame and lettering.
+ // Decode sheets only on the image worker. Compose lettering after selecting the tile.
  if(auto e=cardEdition(car)){
    if(prefer){
      auto n=e->tile/15,cell=e->tile%15;
@@ -199,7 +136,7 @@ static Photo vehicleCard(const Car& car,const fs::path& images,const Photo& stud
        bool ok=false;
        {Graphics draw(pic.get());draw.SetInterpolationMode(InterpolationModeHighQualityBicubic);
         ok=draw.DrawImage(sheet.get(),Rect(0,0,508,227),x0,y0,x1-x0,y1-y0,UnitPixel)==Ok;}
-       if(ok){if(used)*used=true;return card(car,pic,studio,true);}
+       if(ok){if(used)*used=true;return Signature::render(car,pic,studio,true);}
      }
    }
    auto base=named(e->base);
@@ -210,11 +147,11 @@ static Photo vehicleCard(const Car& car,const fs::path& images,const Photo& stud
    auto p=loadImage(images.parent_path()/L"portraits",car.id);
    if(p && p->GetWidth()==508 && (p->GetHeight()==227||p->GetHeight()==248)){
      if(used)*used=true;
-     return card(car,p,studio,true);
+     return Signature::render(car,p,studio,true);
    }
  }
  auto p=loadImage(images,car.id);
- if(p)return card(car,p,studio);
+ if(p)return Signature::render(car,p,studio,false);
  if(special){
    for(const auto& base:cars)if(string_view(base.id)=="elegy")
      return vehicleCard(base,images,studio,prefer,used);

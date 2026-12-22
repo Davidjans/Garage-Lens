@@ -7,7 +7,7 @@ Add-Type -AssemblyName System.Drawing
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 New-Item -ItemType Directory -Force build | Out-Null
 $zip=Join-Path $pwd 'build/GarageLens.zip'
-$files=@('plugins/GarageLens.asi','scripts/GarageLens.luau','plugins/GarageLens/studio.png','plugins/GarageLens/Standouts.html','plugins/GarageLens/NOTICE.txt','plugins/GarageLens/GarageLens.ini')
+$files=@('plugins/GarageLens.asi','scripts/GarageLens.luau','plugins/GarageLens/studio.png','plugins/GarageLens/badges.png','plugins/GarageLens/Standouts.html','plugins/GarageLens/NOTICE.txt','plugins/GarageLens/GarageLens.ini')
 $tiles=Get-ChildItem -File plugins/GarageLens/portraits/*.png
 if($tiles.Count -ne 194){ throw 'Expected 194 portraits' }
 $files+=@($tiles | ForEach-Object { 'plugins/GarageLens/portraits/'+$_.Name })
@@ -26,9 +26,9 @@ try {
  }
 } finally {$package.Dispose();$stream.Dispose()}
 $im=[Drawing.Bitmap]::new(64,64)
-$g=[Drawing.Graphics]::FromImage($im);$g.SmoothingMode='AntiAlias';$g.Clear([Drawing.ColorTranslator]::FromHtml('#0E0F17'))
+$g=[Drawing.Graphics]::FromImage($im);$g.SmoothingMode='AntiAlias';$g.Clear([Drawing.ColorTranslator]::FromHtml('#17181A'))
 $i=0
-foreach($color in '#50E5D3','#C78FE0','#FF6193'){
+foreach($color in '#F6E6C9','#E4CCA4','#B69D76'){
  $x=4+$i*15;$i++
  $brush=[Drawing.SolidBrush]::new([Drawing.ColorTranslator]::FromHtml($color))
  $poly=[Drawing.Point[]]@([Drawing.Point]::new($x,47),[Drawing.Point]::new(($x+14),17),[Drawing.Point]::new(($x+26),17),[Drawing.Point]::new(($x+12),47))
@@ -37,7 +37,7 @@ foreach($color in '#50E5D3','#C78FE0','#FF6193'){
 $ico=[Drawing.Icon]::FromHandle($im.GetHicon())
 $out=[IO.File]::Create("$pwd/build/logo.ico");$ico.Save($out);$out.Dispose();$ico.Dispose();$g.Dispose();$im.Dispose()
 $cs="$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-$options = '/nologo /codepage:65001 /optimize+ /platform:x64 /win32icon:build\logo.ico /r:System.Web.Extensions.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /resource:source\vise.h,vise.h /resource:build\GarageLens.zip,GarageLens.zip /resource:plugins\GarageLens\portraits\italirsx.png,car installer\Release.cs installer\Vise.cs installer\Engine.cs installer\Window.cs' -split ' '
+$options = '/nologo /codepage:65001 /optimize+ /platform:x64 /win32icon:build\logo.ico /r:System.Web.Extensions.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /resource:source\vise.h,vise.h /resource:build\GarageLens.zip,GarageLens.zip /resource:plugins\GarageLens\portraits\vitello.png,car installer\Release.cs installer\Vise.cs installer\Runners.cs installer\Engine.cs installer\Window.cs' -split ' '
 & $cs /target:winexe /out:build\Garage-Lens-Setup.exe @options
 if ($LASTEXITCODE){throw 'Launcher build failed'}
 if ($Test) {

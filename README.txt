@@ -1,25 +1,40 @@
-Garage Lens 0.5.2 beta
+Garage Lens 0.6.0 beta
 Vehicle previews for Scooter Bros in GTA VI
 
 Windows 10 or 11 x64, .NET Framework 4.8 for setup. Single player only.
 Game profile 1.0.2.1 with VISE 0.5.0 or newer, Luau and the HUD enabled.
-Tested in-game on LarpSandwich 0.1.6-beta with VISE 0.9.0.
+Offline checks passed with VISE 0.9.7. In-game verification is pending.
+Garage Lens 0.5.2 was tested in-game on LarpSandwich 0.1.6-beta with VISE 0.9.0.
 Garage Lens 0.5.1 was tested in-game on VODKA 0.7.6 with VISE 0.6.2.
 The mod checks the game image and handlers.
 
 Windows setup
 1. Close the game. Run Garage-Lens-Setup.exe.
-2. Select the folder containing your runner executable, such as vodka.exe.
+2. Select a detected port or drop its folder or launcher onto setup.
    For LarpSandwich, check that the target is bin beside larp.exe.
+   If multiple runtimes appear, choose the one used by your launcher.
+   KXR can use either bin or bin\OptiScalerRuntime. Only the selected
+   folder is changed. Use Browse to select the runtime .exe directly.
 3. Choose Install VISE or Check VISE updates. Confirm the version and folder.
    Setup downloads the official stable Windows bundle, verifies SHA-256
    and checks compatibility. Upgrades preserve vise.ini and back up changes.
-   For incompatible releases, setup may offer VISE 0.9.0 without downgrading.
+   For incompatible releases, setup may offer VISE 0.9.7 without downgrading.
    Use the official VISE installer for partial or modified installations.
 4. Choose Install Garage Lens or Update / repair. Launch the game, open
    Scooter Bros and highlight a car or bike. Ctrl+Shift+L toggles the HUD.
 
-Manual ZIP
+Detection finds Windows runtime folders. Each port still needs a working
+Windows VISE host with Luau and HUD support. The ASI cannot run on native
+Linux or macOS builds. Use the port's instructions for integrated hosts.
+
+If setup fails
+Download Garage-Lens-0.6.0-manual.zip from the release page below.
+Install it manually or ask an AI assistant with local file access to
+install it for you. Give it the manual ZIP and your runner folder.
+Ask it to confirm the destination and follow the steps below.
+https://github.com/GreyTheImp/Garage-Lens/releases/tag/v0.6.0
+
+Manual installation
 Install VISE with plugins\vise-luau.asi. The default configuration works.
 If you disabled the HUD, set enable_overlay = true under [vise] in vise.ini.
 Close the game and back up any previous mod.
@@ -59,6 +74,11 @@ An unmapped model has no preview. Personal paint, upgrades and liveries
 do not change the artwork.
 
 Coverage
+The Signature card displays 37 manufacturer emblems on 387 portraits.
+Another 25 show the manufacturer as text. The Voyager trailer has no
+confirmed make. Model years appear on 175 cards, including 102 that
+inherit the year of the base model.
+
 The complete installation uses 193 standard portraits and 220 special
 portraits, including the existing Venturas. Open plugins\GarageLens\Standouts.html to browse
 the special portraits, search by name or filter by evidence.
@@ -143,7 +163,10 @@ the standalone checker in source. VISE helper code and headers are included.
 See source\VISE-LICENSE.txt and LICENSE.txt.
 
 SOURCES AND CREDITS
-Studio background and 413 AI-generated portraits created for Garage Lens.
+Neutral studio and 413 AI-generated portraits created for Garage Lens.
+Manufacturer references from https://vice.city/makes/
+Community badge models from https://402studio.dev/free
+See plugins\GarageLens\NOTICE.txt for artwork sources and usage terms.
 Additional visual references for selected vehicles, not bundled
 https://gta-6-cars.wiki/gallery
 https://gtawiki.app/vehicles/western-cliffhanger

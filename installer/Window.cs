@@ -10,7 +10,7 @@ using System.Collections.Generic;
 
 
 internal class Launcher:Form{
-    readonly Color ink=Color.FromArgb(246,245,252),mint=Color.FromArgb(80,229,211),sub=Color.FromArgb(177,180,199),pink=Color.FromArgb(255,97,147),panel=Color.FromArgb(30,32,45);
+    readonly Color ink=Color.FromArgb(250,248,245),gold=Color.FromArgb(228,204,164),sub=Color.FromArgb(193,192,189),pink=Color.FromArgb(225,143,127),panel=Color.FromArgb(44,45,48);
     readonly ComboBox paths=new ComboBox();
     readonly Label caption=new Label(),info=new Label(),model=new Label(),status=new Label(),notice=new Label();
     readonly Button browse=new Button(),scan=new Button(),install=new Button(),remove=new Button(),framework=new Button();
@@ -31,30 +31,40 @@ internal class Launcher:Form{
         b.Paint+=(sender,e)=>{
             if(b.Enabled)return;
             e.Graphics.Clear(panel);
-            TextRenderer.DrawText(e.Graphics,b.Text,b.Font,b.ClientRectangle,Color.FromArgb(141,147,168),
+            TextRenderer.DrawText(e.Graphics,b.Text,b.Font,b.ClientRectangle,Color.FromArgb(160,158,153),
                 TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine);
         };
         b.Click+=(o,e)=>{if(!busy)act();};
     }
     protected override void OnPaint(PaintEventArgs e){
         base.OnPaint(e);var g=e.Graphics;g.InterpolationMode=InterpolationMode.HighQualityBicubic;
-        g.DrawImage(hero,new Rectangle(317,-6,501,224));
-        using(var brush=new LinearGradientBrush(new Rectangle(317,0,129,220),BackColor,Color.Transparent,0f))
-            g.FillRectangle(brush,317,0,128,218);
-        using(var brush=new LinearGradientBrush(new Rectangle(0,174,820,45),Color.Transparent,BackColor,90f))
-            g.FillRectangle(brush,317,174,502,44);
-        using(var br=new SolidBrush(BackColor))g.FillRectangle(br,0,218,820,6);
+        // The photo and its left edge share the same studio lighting.
+        using(var bg=new LinearGradientBrush(new Rectangle(0,0,818,220),
+            Color.FromArgb(229,226,223),Color.FromArgb(190,185,183),90f))
+            g.FillRectangle(bg,0,0,818,220);
+        g.DrawImage(hero,new Rectangle(318,0,500,220));
+        using(var fade=new LinearGradientBrush(new Rectangle(317,0,66,221),
+            Color.FromArgb(209,205,202),Color.Transparent,0f))
+            g.FillRectangle(fade,317,0,65,220);
+        using(var wash=new LinearGradientBrush(new Rectangle(0,0,320,220),
+            Color.FromArgb(244,242,239),Color.FromArgb(209,205,202),0f))
+            g.FillRectangle(wash,0,0,319,220);
         g.SmoothingMode=SmoothingMode.AntiAlias;
-        int i=0;foreach(var c in new[]{mint,Color.FromArgb(199,143,224),pink}){
-            int x=35+(i++*19);using(var b=new SolidBrush(c))g.FillPolygon(b,new[]{new Point(x,58),new Point(x+12,34),new Point(x+25,34),new Point(x+13,58)});
+        g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+        using(var dark=new SolidBrush(BackColor))
+        using(var title=new Font("Segoe UI",42,FontStyle.Bold,GraphicsUnit.Pixel))
+        using(var eyebrow=new Font("Segoe UI",14,FontStyle.Bold,GraphicsUnit.Pixel))
+        using(var body=new Font("Segoe UI",15,GraphicsUnit.Pixel)){
+            g.DrawString("S C O O T E R   B R O S",eyebrow,dark,35,42);
+            g.DrawString("Garage Lens",title,dark,29,68);
+            g.DrawString("Version "+Setup.Version+" beta    /    Windows x64",body,dark,34,139);
+            g.DrawString("GTA VI  1.0.2.1",body,dark,34,163);
         }
-        using(var ft=new Font("Segoe UI",42,FontStyle.Bold,GraphicsUnit.Pixel))g.DrawString("Garage Lens",ft,Brushes.White,29,64);
-        using(var ft=new Font("Segoe UI",14,FontStyle.Bold,GraphicsUnit.Pixel))using(var b=new SolidBrush(mint))g.DrawString("SCOOTER BROS     /     "+Setup.Version+"   BETA",ft,b,36,125);
-        using(var ft=new Font("Segoe UI",14,FontStyle.Regular,GraphicsUnit.Pixel))using(var b=new SolidBrush(sub))g.DrawString("GTA VI  1.0.2.1     •     Windows x64",ft,b,36,152);
-        using(var p=new Pen(panel)){g.DrawLine(p,36,221,782,221);g.DrawLine(p,36,448,782,448);}
+        using(var p=new Pen(gold))g.DrawLine(p,0,220,818,220);
+        using(var p=new Pen(panel))g.DrawLine(p,36,448,782,448);
     }
     internal Launcher(string initial){
-        BackColor=Color.FromArgb(14,15,23);Text="Garage Lens   /   Setup";DoubleBuffered=true;
+        BackColor=Color.FromArgb(23,24,26);Text="Garage Lens   /   Setup";DoubleBuffered=true;
         AutoScaleMode=AutoScaleMode.None;ClientSize=new Size(818,591);StartPosition=FormStartPosition.CenterScreen;
         FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;AllowDrop=true;
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
@@ -65,7 +75,7 @@ internal class Launcher:Form{
         paths.DrawMode=DrawMode.OwnerDrawFixed;paths.ItemHeight=29;
         paths.DrawItem+=(sender,args)=>{
             bool highlight=(args.State&DrawItemState.Selected)!=0 && paths.DroppedDown;
-            using(var bg=new SolidBrush(highlight?mint:panel))args.Graphics.FillRectangle(bg,args.Bounds);
+            using(var bg=new SolidBrush(highlight?gold:panel))args.Graphics.FillRectangle(bg,args.Bounds);
             var item=args.Index<0?"":paths.Items[args.Index].ToString();
             var rect=Rectangle.Inflate(args.Bounds,-7,0);
             TextRenderer.DrawText(args.Graphics,DisplayPath(item),paths.Font,rect,highlight?BackColor:ink,
@@ -74,12 +84,12 @@ internal class Launcher:Form{
         paths.DropDownWidth=720;paths.DropDownHeight=200;paths.SelectedIndexChanged+=(s,e)=>RefreshState();
         Btn(browse,543,301,118,38,panel,ink,Choose);
         Btn(scan,669,301,113,38,panel,ink,Scan);
-        Place(model,36,351,745,25,16,true,mint);
+        Place(model,36,351,745,25,16,true,gold);
         Place(status,36,377,745,52,14,false,sub);
         bar.Bounds=new Rectangle(36,432,745,5);bar.Visible=false;Controls.Add(bar);
-        Btn(framework,36,466,223,46,panel,mint,Framework);
+        Btn(framework,36,466,223,46,panel,gold,Framework);
         Btn(remove,400,466,155,46,panel,ink,()=>Run(true));
-        Btn(install,565,466,217,46,mint,BackColor,()=>Run(false));
+        Btn(install,565,466,217,46,gold,BackColor,()=>Run(false));
         Place(notice,36,527,747,49,13,false,sub);
         DragEnter+=(s,e)=>{if(!busy&&e.Data.GetDataPresent(DataFormats.FileDrop))e.Effect=DragDropEffects.Copy;};
         DragDrop+=(s,e)=>{if(!busy)Pick(((string[])e.Data.GetData(DataFormats.FileDrop))[0]);};
@@ -91,16 +101,16 @@ internal class Launcher:Form{
         browse.Text="Browse";scan.Text="Refresh";remove.Text="Uninstall";
         caption.Text="Choose your installation";
 
-        info.Text="Select a detected folder or drag your game folder or runner .exe here.";
-        notice.Text="413 Studio portraits  •  Automatic matching in Scooter Bros  •  Your settings are preserved.\nReplaced files are backed up in GarageLens-Backups.";
+        info.Text="Select a detected folder or drop your port folder, launcher or runner .exe here.";
+        notice.Text="413 studio portraits  •  Automatic matching in Scooter Bros  •  Your settings are preserved.\nReplaced files are backed up in GarageLens-Backups.";
         RefreshState();
     }
     void SetBusy(bool on){busy=on;foreach(var c in new Control[]{paths,install,browse,remove,scan,framework})c.Enabled=!on;bar.Visible=on;bar.Value=0;}
     void RefreshState(){
         var root=Folder;install.Enabled=remove.Enabled=false;
-        current="";canInstallVise=false;framework.Text="VISE guide  ↗";framework.BackColor=panel;framework.ForeColor=mint;
+        current="";canInstallVise=false;framework.Text="VISE guide  ↗";framework.BackColor=panel;framework.ForeColor=gold;
         install.Text="Install";
-        model.ForeColor=mint;model.Text="Waiting for a folder";
+        model.ForeColor=gold;model.Text="Waiting for a folder";
         status.Text="Requires VISE with Luau, HUD and game profile 1.0.2.1.";
         if(root=="")return;
         try{
@@ -109,13 +119,13 @@ internal class Launcher:Form{
             model.Text=(exe??"—")+"     /     "+(exists?"Garage Lens detected":"New installation");
             string hostVersion;
             var msg=Setup.Check(root,false,out hostVersion);
-            model.ForeColor=msg==null?mint:pink;
+            model.ForeColor=msg==null?gold:pink;
             status.Text=msg??("VISE"+(hostVersion==""?"":" "+hostVersion)+" and Luau detected. Garage Lens requires game profile 1.0.2.1.");
             install.Text=exists?"Update / repair":"Install Garage Lens";
             if(msg!=null&&msg.StartsWith(Setup.MissingVise,StringComparison.Ordinal)){
                 string blocker=Setup.ViseBlock(root);
                 if(blocker==null){
-                    canInstallVise=true;framework.Text="Install VISE";framework.BackColor=mint;framework.ForeColor=BackColor;
+                    canInstallVise=true;framework.Text="Install VISE";framework.BackColor=gold;framework.ForeColor=BackColor;
                     status.Text="VISE is missing. Install the latest stable Windows bundle first, then choose Install Garage Lens.";
                 }else status.Text=msg+"   "+blocker;
             }
@@ -136,7 +146,11 @@ internal class Launcher:Form{
     void ShowList(List<string> list,string prefer){
         paths.Items.Clear();paths.Items.AddRange(list.ToArray());
         int i=paths.FindStringExact(prefer);paths.SelectedIndex=i>=0?i:list.Count==1?0:-1;
-        RefreshState();if(list.Count>1&&paths.SelectedIndex<0)model.Text=list.Count+" folders found. Choose one.";
+        RefreshState();
+        if(list.Count>1&&paths.SelectedIndex<0){
+            model.Text=list.Count+" folders found. Choose one.";
+            status.Text="Choose the folder used by your active port. Setup will only change the selected folder.";
+        }
     }
     async void Scan(){
         string old=Folder;SetBusy(true);model.Text="Scanning…";
@@ -150,7 +164,11 @@ internal class Launcher:Form{
     }
     void Pick(string path){
         try{var found=Setup.Find(path,false);if(found.Count==0)found=Setup.Find(path,true);
-            ShowList(found,"");if(found.Count==0){model.Text="No supported runner found";model.ForeColor=pink;}}
+            ShowList(found,"");
+            if(found.Count==0){
+                model.Text="No supported Windows runner found";model.ForeColor=pink;
+                status.Text="Open your port once to finish setup, close it, then select its runtime .exe in bin or runtime. Game data alone cannot load Garage Lens.";
+            }}
         catch(Exception e){ShowList(new List<string>(),"");status.Text=e.Message;}
     }
     void Choose(){

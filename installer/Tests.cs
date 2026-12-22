@@ -44,6 +44,102 @@ internal static class Tests {
         try{action();}catch(InvalidDataException){count++;return;}catch(IOException){count++;return;}
         throw new Exception("Unexpected success: "+label);
     }
+    static void TestPorts(string root){
+        // Fixtures represent Windows layouts, not in-game compatibility claims.
+        var redirects=new Dictionary<string,string>{
+            {"dilih-stable.exe","bin/larp.exe"},{"Bandaid.exe","bin/larp.exe"},
+            {"GimzzyLarp.exe","bin/larp.exe"},{"GoldenHour.exe","bin/larp.exe"},
+            {"Darp.exe","bin/darp-core.exe"},{"Nerr Launcher.exe","runtime/bin/larp.exe"},
+            {"GhostX-Launcher.exe","bin/ghostx-engine.exe"},{"vcrr-launcher.exe","bin/vcrr.exe"},
+            {"larp-launcher.exe","bin/larp-znver5.exe"},{"KXR.exe","bin/kxr37-n7.exe"},
+            {"Triple-J Launcher.exe","bin/larp.exe"},{"sas-launcher.exe","bin/larp.exe"},
+            {"larp-frontier.exe","bin/larp.exe"},{"Delusion.exe","bin/larp.exe"},
+            {"jbox-launcher.exe","jbox.exe"},{"JHXlauncher.exe","JHX.exe"}
+        };
+        foreach(var pair in redirects){
+            string dir=Path.Combine(root,Path.GetFileNameWithoutExtension(pair.Key));
+            string launcher=Make(dir,pair.Key);
+            Assert(Setup.Find(launcher,false).Count==0,"never install into "+pair.Key);
+            string target=Path.GetDirectoryName(Make(dir,pair.Value));
+            Assert(Setup.Find(launcher,false).Single()==target&&Setup.Executable(target)==Path.GetFileName(pair.Value),
+                "resolve "+pair.Key);
+        }
+        var kxr=Path.Combine(root,"KXR");
+        var opt=Path.GetDirectoryName(Make(kxr,"bin/OptiScalerRuntime/kxr37-n7.exe"));
+        Assert(new HashSet<string>(Setup.Find(kxr,true)).SetEquals(new[]{opt,Path.Combine(kxr,"bin")}),"KXR runtime choice");
+        Make(kxr,".update-rollback/before/bin/larp.exe");
+        Make(kxr,"GarageLens-Backups/bin/larp.exe");
+        Assert(Setup.Find(kxr,true).Count==2,"ignore backups");
+
+        var raw=Path.Combine(root,"Game files");
+        Make(raw,"game_scarlett_master.exe");Make(raw,"bin/unknown.exe");Make(raw,"bin/SDL3.dll");
+        Make(raw,"bin/shader_tune_table.json");
+        Assert(Setup.Find(raw,true).Count==0,"never infer a runner in game data");
+        var renamed=Path.Combine(root,"Custom");
+        var file=Make(renamed,"bin/port.exe");
+        Make(renamed,"bin/dxc.exe");Make(renamed,"bin/vc_redist.x64.exe");
+        Assert(Setup.Find(file,false).Count==0,"generic executable needs evidence");
+        Make(renamed,"larp.toml");
+        Assert(Setup.Find(renamed,false).Single()==Path.GetDirectoryName(file),"parent runner configuration");
+        Make(renamed,"bin/archive.rpf");
+        Assert(Setup.Find(renamed,false).Count==0,"ignore archives");
+        var fork=Path.Combine(root,"New fork");
+        Make(fork,"custom-engine.exe");Host(fork);
+        Assert(Setup.Check(fork,false)==null,"host identifies renamed runtime");
+        Make(fork,"another.exe");
+        Assert(Setup.Executable(fork)==null,"ambiguous runtime even with host");
+        foreach(var skip in new[]{"QuicksilverVI.exe","kelvaroq.exe","larp-setup.exe","larpgpufixer.exe","larp-config.exe"}){
+            string dir=Path.Combine(root,"Ignore-"+skip);
+            Make(dir,skip);Make(dir,"SDL3.dll");Make(dir,"shader_tune_table.json");
+            Assert(Setup.Executable(dir)==null,"skip "+skip);
+        }
+        var app=Path.Combine(root,"AppData");
+        var workspace=Path.Combine(root,"Libraries");
+        var json=new JavaScriptSerializer();
+        Make(app,"AmericasLauncher/config.json",json.Serialize(new{CustomRunnersDir=workspace}));
+        Make(app,"ViceLauncher/settings.json",json.Serialize(new{WorkspaceRoot=workspace}));
+        Make(app,"VILauncher/settings.json",json.Serialize(new{install_dir=workspace}));
+        var vodka=Make(workspace,"custom/vodka-rdna.exe");
+        Make(app,"app.skuza.vodka/launcher-config.json",json.Serialize(new{paths=new{larpExe=vodka}}));
+        string[] expected={workspace,Path.Combine(workspace,"sources"),Path.Combine(workspace,"target"),Path.GetDirectoryName(vodka)};
+        Assert(!expected.Except(Setup.LauncherLocations(app)).Any(),"custom launcher paths");
+        Make(app,"AmericasLauncher/config.json","{invalid");
+        Make(app,"ViceLauncher/settings.json",json.Serialize(new{WorkspaceRoot=@"\\remote\mod"}));
+        Make(app,"VILauncher/settings.json",json.Serialize(new{install_dir="../custom"}));
+        Make(app,"app.skuza.vodka/launcher-config.json","{}");
+        Assert(Setup.LauncherLocations(app).All(dir=>dir.StartsWith(app+"\\")),"invalid launcher preferences ignored");
+        var vi=Path.Combine(app,"VILauncher");
+        Make(vi,"target/fork/target/diag/larp.exe");
+        Assert(Setup.Find(vi,true).Single()==Path.Combine(vi,@"target\fork\target\diag"),"VI Launcher target");
+        using(var car=Setup.Resource("car"))
+        using(var buffer=new MemoryStream()){
+            car.CopyTo(buffer);
+            Assert(buffer.ToArray().SequenceEqual(File.ReadAllBytes("plugins/GarageLens/portraits/vitello.png")),"Vitello banner");
+        }
+        Console.WriteLine("PASS {0} launcher redirects, custom paths and exclusions",redirects.Count);
+    }
+    static void TestMultiRuntime(string root,Setup.Release release,byte[] data){
+        var selected=Path.Combine(root,@"bin\OptiScalerRuntime");
+        var sibling=Path.Combine(root,"bin");
+        using(var w=new Launcher(Path.Combine(root,"KXR.exe"))){
+            w.Opacity=0;w.ShowInTaskbar=false;w.Show();w.Refresh();
+            var choices=w.Controls.OfType<ComboBox>().Single();
+            Assert(choices.Items.Count==2&&choices.SelectedIndex==-1,"no implicit runtime selection");
+            choices.SelectedItem=Path.GetFullPath(selected);
+            Assert(w.Controls.OfType<Button>().Any(b=>b.Text=="Install VISE"&&b.Enabled)&&
+                   w.Controls.OfType<Label>().Any(l=>l.Text.Contains("KXR · OptiScaler")),"active KXR runtime identified");
+            w.Close();
+        }
+        Setup.InstallVise(selected,release,data,"",n=>{});
+        Setup.Apply(selected,false,n=>{});
+        Assert(Setup.Installed(selected)&&Setup.Check(selected,false)==null,"selected runtime installed");
+        foreach(var other in new[]{root,sibling})
+            Assert(!Directory.Exists(Path.Combine(other,"plugins"))&&!Directory.Exists(Path.Combine(other,"scripts"))&&
+                   !File.Exists(Path.Combine(other,"vise_core.dll")),"other runtime left untouched");
+        Setup.Apply(selected,true,n=>{});
+        Assert(!Setup.Installed(selected)&&Setup.Check(selected,false)==null,"uninstall keeps selected host");
+        Console.WriteLine("PASS isolated install and removal in a two-runtime package");
+    }
     static void TestReleases(){
         var header=File.ReadAllText("source/vise.h");
         Setup.CheckHeader(header.Replace("} vise_host_api_v1;","int appended; } vise_host_api_v1;"));
@@ -51,7 +147,7 @@ internal static class Tests {
         Reject(()=>Setup.CheckHeader(header.Replace("*register_tick","*different")),"host ABI changed");
         Reject(()=>Setup.CheckHeader(header.Replace("*draw_canvas","*different")),"HUD ABI changed");
         Assert(Setup.OfferBaseline("","0.10.0")&&Setup.OfferBaseline("0.5.0","0.10.0")&&
-            !Setup.OfferBaseline("0.9.0","0.10.0")&&!Setup.OfferBaseline("1.0.0","1.1.0"),"fallback never downgrades");
+            Setup.OfferBaseline("0.9.1","0.10.0")&&!Setup.OfferBaseline("0.9.7","0.10.0")&&!Setup.OfferBaseline("1.0.0","1.1.0"),"fallback never downgrades");
         var r=new Setup.Release{Number="1.10.2"};
         var asset=new{name=r.Bundle+".zip",browser_download_url=r.Url,state="uploaded",size=12345,digest="sha256:"+new string('a',64)};
         var json=new JavaScriptSerializer().Serialize(new{tag_name="v1.10.2",draft=false,prerelease=false,assets=new[]{asset}});
@@ -60,9 +156,9 @@ internal static class Tests {
             json.Replace("sha256:","md5:"),json.Replace("12345","-1"),json.Replace("Runner-Bundle","Developer-SDK")})
             Reject(()=>Setup.ParseRelease(Encoding.UTF8.GetBytes(bad)),"unsafe release");
     }
-    static void TestUpgrade(string dir,Setup.Release release,byte[] data){
+    static void TestUpgrade(string dir,Setup.Release release,byte[] data,string prior){
         Make(dir,"vodka.exe");
-        var old=Setup.Lookup("0.5.0");
+        var old=Setup.Lookup(prior);
         var previous=Setup.Unpack(old,Setup.Fetch(old,n=>{}));
         foreach(var pair in previous){
             if(pair.Key=="plugins/vise-console.asi")continue;
@@ -115,12 +211,19 @@ internal static class Tests {
                 "target/diag/revictory.exe","larp/bin/larpslop.exe","gimzzy.exe","bin/larp-zer0.exe","dilih/bin/dilih.exe",
                 "jaxe/bin/jaxe.exe","vesper/vesper.exe","foxhound.exe","darner.exe","oceandrive.exe","vodka-rdna.exe","thanos-larp.exe",
                 "engine/aura.exe","sousa/bin/SousaTrashBIN.exe","cnf-larp.exe","target/fast/kestrel-next.exe","target/dist/miniVI.exe","bin/LeonidaLarpCity.exe",
-                "J-Box.exe","bin/Golden Hour.exe","bin/CNF-Inevitable.exe","VCRR.exe","bin/DelusionFix.exe","bin/SAS larp.exe",
+                "J-Box.exe","bin/CNF-Inevitable.exe","VCRR.exe","bin/DelusionFix.exe","bin/SAS larp.exe",
                 "SomeRandomGame.exe","JHX.exe","VIKit.exe","Clancy.exe","DarlingLucia.exe","bin/victory-amd.exe",
-                "revive-runtime.exe","bin/larp-more-better.exe","larp-battlemage.exe","Larp-Nerr.exe","larp-amd-refined.exe","QuicksilverVI.exe",
+                "revive-runtime.exe","bin/larp-more-better.exe","larp-battlemage.exe","Larp-Nerr.exe","larp-amd-refined.exe",
                 "WIESZJAK.exe","Yotikz.exe","operation-native-larp.exe","Ryuki.exe","Project H4NN4H.exe","Rodrion VI.exe",
-                "Vibox.exe","Viking.exe","GhostX.exe","Legend.exe","harp.exe","darp.exe",
-                "bandaid.exe"}){
+                "Vibox.exe","Viking.exe","GhostX.exe","Legend.exe","harp.exe","viking-engine.exe","larp-viking.1.0.exe",
+                "build/ninja-release/bin/sludgemu.exe","sludgemu.exe","Legend-FAC.exe","dagorhir.exe",
+                "bin/ghostx-engine.exe","bin/darp-core.exe","bin/kxr37-n7.exe","bin/OptiScalerRuntime/kxr37-n7.exe",
+                "runtime/target/fast/larp.exe","target/x86_64-pc-windows-msvc/diag/victory.exe",
+                "target/x86_64-pc-windows-gnu/dist/vibox.exe","translator/target/release/jbox.exe",
+                "src/target/release/larp.exe","bin/vespera.exe","bin/larp-znver5.exe","vodka-znver5.exe",
+                "bin/larp-v3.exe","engine/pengvin.exe","bin/vcrr.exe","versions/amd/victory-amd.exe",
+                "builds/mini/fast/minixs.exe","runners/demo/engine/aura.exe","ports/next/app/bin/larp.exe",
+                "ports/fork/game/foxhound.exe","sources/amd/target/x86_64-pc-windows-msvc/release/sousa.exe"}){
                 string parent=Path.Combine(baseDir,"Game été "+(++i));
                 var full=Make(parent,name);var folder=Path.GetDirectoryName(full);
                 Assert(Setup.Find(parent,false).Single()==folder,name);
@@ -130,6 +233,7 @@ internal static class Tests {
                 Assert(Setup.Check(folder,false)==null,"valid layout");
             }
             Assert(Setup.Find(baseDir,true).Count==i,"multiple builds");
+            TestPorts(Path.Combine(baseDir,"Ports"));
             TestReleases();
             string sandwich=Path.Combine(baseDir,"LarpSandwich");
             var launcher=Make(sandwich,"LarpSandwich.exe");
@@ -152,7 +256,7 @@ internal static class Tests {
             Assert(Setup.Check(root,false)!=null,"integrated host");
             Host(root);Make(root,"vise.ini","[vise]\n;enable_overlay = true\nenable_overlay = false");
             Assert(Setup.Check(root,false)!=null,"disabled HUD");
-            foreach(string ver in new[]{"0.5.0","0.5.2","0.6.0","0.6.2","0.7.0","0.8.0","0.9.0","0.10.0","1.0.0"}){
+            foreach(string ver in new[]{"0.5.0","0.5.2","0.6.0","0.6.2","0.7.0","0.8.0","0.9.0","0.9.7","0.10.0","1.0.0"}){
                 Make(root,"vise-bundle.json",Manifest(ver));
                 Make(root,"vise.ini","[vise]\ngame_tick = frame\n;enable_overlay = false\n[luau]\nmax_scripts = 32\n");
                 string detected;
@@ -177,11 +281,8 @@ internal static class Tests {
             Make(root,"vise-bundle.json",Manifest("0.9.0"));
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            string preview=Path.Combine(baseDir,"Preview");
-            Make(preview,"vodka.exe");Host(preview);
-            Preview(preview,true);
             var clean=Path.Combine(baseDir,"Clean");
-            Make(clean,"larp.exe");
+            Make(clean,"vodka.exe");
             Assert(Setup.ViseBlock(clean)==null,"VISE offered");
             Preview(sandwich,false);
             var release=Setup.Lookup();
@@ -197,7 +298,10 @@ internal static class Tests {
             Assert(Setup.Check(clean,false)==null&&Setup.ViseBlock(clean)!=null,"VISE ready");
             string stock=File.ReadAllText(Path.Combine(clean,"vise.ini")),actual;
             Assert(Setup.Check(clean,false,out actual)==null&&actual==release.Number,"official VISE bundle");
-            TestUpgrade(Path.Combine(baseDir,"Upgrade"),release,data);
+            Preview(clean,true);
+            TestMultiRuntime(Path.Combine(baseDir,@"Ports\KXR"),release,data);
+            foreach(var prior in new[]{"0.5.0","0.9.1"})
+                TestUpgrade(Path.Combine(baseDir,"Upgrade-"+prior),release,data,prior);
             Assert(Setup.CanUpgrade(clean,actual),"available for future upgrades");
             Setup.Apply(clean,false,n=>{});
             Assert(File.ReadAllText(Path.Combine(clean,"vise.ini"))==stock,"keep stock INI");
@@ -206,6 +310,7 @@ internal static class Tests {
             Assert(File.ReadAllText(Path.Combine(carDir,"GarageLens.ini")).Contains("Standouts=1"),"auto matching on");
             Assert(Directory.GetFiles(Path.Combine(carDir,"portraits"),"*.png").Length==194,"original set");
             Assert(Directory.GetFiles(Path.Combine(carDir,"standouts"),"*.png").Length==15,"atlas set");
+            Assert(File.Exists(Path.Combine(carDir,"badges.png")),"manufacturer marks");
             Assert(File.ReadAllText(Path.Combine(carDir,"Standouts.html")).Contains("standouts/atlas14.png"),"offline gallery");
             Assert(!File.Exists(Path.Combine(carDir,"aliases.txt")),"no OCR files in fresh installs");
             Assert(File.ReadAllBytes(Path.Combine(clean,"plugins/GarageLens.asi")).SequenceEqual(File.ReadAllBytes("plugins/GarageLens.asi")),"native binary");

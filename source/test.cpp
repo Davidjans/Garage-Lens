@@ -161,7 +161,44 @@ void checkRows(){
  printf("Verified %zu simulated phone title IDs including %u derived candidates. Duplicate, reorder and missing data cases passed.\n",unique.size(),derived);
 }
 
-unsigned checkStandouts(const Photo& studio){
+void checkLabels(const Studio& studio){
+ assert(studio.background && studio.badges);
+ set<wstring> makes;
+ unsigned total=0,marked=0,dated=0;
+ auto check=[&](const Car& car){
+   ++total;
+   auto make=Signature::maker(car);
+   if(!make.empty())makes.insert(make);
+   else assert(string_view(car.id)=="voyager");
+   if(Signature::badgeIndex(make)>=0 || make==L"GALLIVANTER")++marked;
+   if(Signature::modelYear(car))++dated;
+ };
+ for(const auto& f:fs::directory_iterator("portraits")){
+   if(f.path().extension()==".png"){
+     auto model=named(f.path().stem().string());
+     assert(model);check(*model);
+   }
+ }
+ for(auto& e:editions)check(e.card);
+ for(int i=0;i<int(size(Signature::marks));++i){
+   assert(Signature::badgeIndex(Signature::marks[i])==i);
+   unsigned solid=0;
+   for(int y=3;y<192;y+=6)for(int x=3;x<324;x+=6){
+     Color c;
+     assert(studio.badges->GetPixel(324*(i%6)+x,192*(i/6)+y,&c)==Ok);
+     if(c.GetA()>150)++solid;
+   }
+   assert(solid>20);
+ }
+ assert(Signature::maker(editions[44].card)==L"BF");
+ assert(Signature::maker(*named("transgressor"))==L"SIRIUS");
+ assert(Signature::modelYear(*named("elegyventuras"))==1990);
+ assert(Signature::modelYear(*named("dominatorclassic"))==1965);
+ assert(Signature::modelYear(*named("banshee"))==0);
+ printf("Signature: %u cards, %zu manufacturers, %u badges, %u years\n",total,makes.size(),marked,dated);
+ assert(total==413 && makes.size()==47 && marked==387 && dated==175);
+}
+unsigned checkStandouts(const Studio& studio){
  unsigned errors=0,probes=0;
  set<uint64_t> photos;
  set<uint32_t> hashes;
@@ -212,6 +249,7 @@ int wmain(int argc,wchar_t** argv)try{
  unsigned errors=0, total=0,base=0,custom=0;
  {
  auto studio=loadStudio(".");
+ checkLabels(studio);
  errors+=checkStandouts(studio);
  set<string> verified;
 
